@@ -23,8 +23,7 @@ Jobify CVUT is an AI-powered career opportunity distribution system that connect
 ### High-Level Architecture
 
 ```
-
-![System Architecture](https://github.com/user-attachments/assets/8d919128-5e2b-4803-a932-cb7c9b7169cb)
+<img width="518" height="963" alt="System Architecture" src="https://github.com/user-attachments/assets/b57fc9ef-7846-4672-be3f-6dd281bc30d1" />
 
 
 ┌─────────────────────────────────────────────────────────────────────────────┐
