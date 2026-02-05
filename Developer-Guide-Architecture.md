@@ -4,19 +4,6 @@ This Wiki describes the coding standards and conventions followed in the Jobify 
 
 ---
 
-## Standard Conventions Reference
-
-This project follows established industry-standard coding conventions:
-
-| Language/Technology | Standard Reference |
-|---------------------|-------------------|
-| **Java** | [Oracle Java Code Conventions](https://www.oracle.com/java/technologies/javase/codeconventions-introduction.html) |
-| **JavaScript** | [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript) |
-| **CSS** | [CSS Guidelines by Harry Roberts](https://cssguidelin.es/) |
-| **REST API** | [RESTful API Design Best Practices](https://restfulapi.net/) |
-
----
-
 ## Java Conventions (Backend)
 
 
