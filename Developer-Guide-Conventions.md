@@ -413,9 +413,6 @@ The project uses SonarQube for static code analysis. Quality gates include:
 - Code duplication limits
 - Technical debt ratio
 
-### Checkstyle (Recommended)
-
-For enforcing Java code style, Checkstyle can be integrated with the following configuration based on Google Java Style.
 
 ---
 
