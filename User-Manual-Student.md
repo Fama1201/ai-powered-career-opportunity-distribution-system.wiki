@@ -1,222 +1,174 @@
 
-This guide explains everything a **student** needs to do: create a profile, upload a CV, understand matching, and apply for jobs.
+---
+
+```md
+# Student Guide (Jobify CVUT)
+
+This guide explains exactly how students should use Jobify CVUT: profile setup, CV upload, matching, browsing and applying for opportunities, and using AI features.
 
 ---
 
-## 1) Create a student account (Web)
+## 1) Create a student account
 
 ### Register
-Use the Student registration page in the web UI (under `static/pages/auth/`).
-
-API used by the UI:
+Endpoint:
 - `POST /api/auth/student/register`
 
-You will provide at least:
-- email
-- password
-- first name
-- last name (if enabled in the UI)
+What it does:
+- Creates a student account and initial profile data (if included in the request)
 
 ### Login
-API:
+Endpoint:
 - `POST /api/auth/student/login`
 
-After login:
-- You receive a JWT access token.
-- The web UI stores the token and includes it in future requests as:
-  `Authorization: Bearer <token>`
+What it returns:
+- JWT access token (used on protected requests)
+- JWT refresh token (used to refresh access token)
+
+### Token usage
+For protected endpoints, include header:
+`Authorization: Bearer <accessToken>`
+
+### Refresh access token
+Endpoint:
+- `POST /api/auth/refresh`
 
 ---
 
-## 2) Create / update your profile (Skills + Career Interest)
+## 2) Create / update your student profile
 
-Your profile is the **main driver** of job matching.
+Your profile is essential for good matches. Complete it early.
 
-### What to include
-- **Skills:** specific technologies and tools  
-  Example: `Java, Spring Boot, SQL, Docker, Git, REST`
-- **Career Interest:** target roles/areas  
-  Example: `Backend internship`, `Data analyst`, `AI internship`
+### Profile endpoints
+- `GET /api/profile/profile` — get your profile
+- `PUT /api/profile/profile` — update your profile
 
-### Profile endpoints (student-only)
-- `GET /api/profile`
-- `PUT /api/profile`
+### Profile settings endpoints
+- `GET /api/profile/settings/profile` — get your profile settings/preferences
+- `PUT /api/profile/settings/profile` — update profile settings/preferences
 
-There is also a settings alias:
-- `GET /api/settings/profile`
-- `PUT /api/settings/profile`
-
-### Tips for best results
-- Use real keywords that appear in job descriptions.
-- Avoid vague skills like “programming”; use “Java”, “Python”, “React”, etc.
-- Keep career interest concise but clear.
+### What to include for best results
+- Skills: real technologies and tools (e.g., Java, SQL, Spring, React, Docker, Git)
+- Career interests: target roles/areas (e.g., backend internship, data analyst, frontend developer)
+- Keep skills and interests clear, specific, and updated.
 
 ---
 
-## 3) Upload a CV (PDF / TXT / extracted text)
+## 3) Upload a CV (PDF only)
 
-Uploading a CV significantly improves matches because CV text is used as matching keywords.
+Uploading a CV improves matching and enables AI CV review.
 
-### Upload methods supported
-**A) Upload a PDF**
-- The backend extracts text from the PDF using PDFBox.
+### CV endpoints
+- `GET /api/cv` — get current CV data/metadata
+- `POST /api/cv/upload` — upload new CV (**PDF only**, max **5MB**), multipart/form-data
+- `PUT /api/cv/update` — update parsed CV data manually (application/json)
+- `DELETE /api/cv` — delete current CV
 
-**B) Upload a TXT**
-- The backend stores the text directly.
+### CV upload requirements
+- File type: **PDF only**
+- File size: **max 5MB**
+- Content-Type: `multipart/form-data`
 
-**C) Send extracted text**
-- If you already extracted your CV text client-side, you can send it directly.
-
-### CV endpoints (student-only)
-- `GET /api/cv`
-  - returns:
-    - `hasCv` (true/false)
-    - `cvText` (stored text)
-- `POST /api/cv/upload`  (multipart/form-data)
-  - parts:
-    - `file` (optional; PDF or TXT)
-    - `extractedText` (optional; string)
-  - Rules:
-    - If `extractedText` is provided, it is preferred over file upload.
-    - Max file size is **5MB**.
-    - Allowed types: **PDF** and **TXT** only.
-- `PUT /api/cv/update` (application/json)
-  - body:
-    ```json
-    { "cvText": "..." }
-    ```
-  - Cannot be empty.
-- `DELETE /api/cv`
-  - clears the stored CV.
-
-### Common CV upload issues
-- **File too large**: must be ≤ 5MB
-- **Scanned PDF**: text extraction may fail (use a text-based PDF or convert to TXT)
-- **Unsupported format**: only PDF/TXT allowed
+### If PDF parsing is weak
+If your PDF is scanned or image-based, parsing quality may be limited.
+Use a text-based PDF for best results.
 
 ---
 
-## 4) How job matching works (exact behavior)
+## 4) Browse and search opportunities
 
-Matching is implemented in `MatchService`.
-
-### Student keywords
-The system builds a keyword set from:
-- skills
-- career interest
-- CV text
-
-Tokenization rules:
-- lowercased
-- non-alphanumeric characters removed
-- split into tokens
-- only tokens with length > 2 are kept
-
-### Opportunity keywords
-The system extracts keywords from:
-- technical requirements + formal requirements
-- title
-- description
-
-### Scoring
-The system calculates:
-
-1) **Skills overlap score (0–100)**  
-Uses Jaccard similarity:
-- intersection(studentKeywords, oppKeywords) / union(studentKeywords, oppKeywords)
-
-2) **Career interest score (0–100)**  
-- If the full career interest string appears in the job text → 100
-- Otherwise, computes partial word containment
-
-3) **Keyword match percent (0–100)**  
-- checks how many student keywords appear in title/description text
-
-Final weighted score:
-- 50% skills overlap
-- 30% interest match
-- 20% keyword match
-- +5 bonus if jobType is present
-- if score is >0 but <30, it is bumped up to 30
-- capped at 100
-
-### Fallback behavior
-If the student has **no keywords** (empty profile and no CV):
-- system returns **recent opportunities** (not personalized)
+Opportunities endpoints:
+- `GET /api/opportunities` — paginated list (supports `page`, `size`, `sort`)
+- `GET /api/opportunities/{id}` — view opportunity details
+- `GET /api/opportunities/search` — search with filters:
+  - `keyword`
+  - `location`
+  - `type`
 
 ---
 
-## 5) View opportunities, matches, and dashboard
+## 5) Save opportunities and apply
 
-### Public browsing (no login required)
-- `GET /api/jobs`
-- `GET /api/jobs/{id}`
-- `GET /api/jobs/search`
+### Save an opportunity to favorites
+- `POST /api/opportunities/{id}/save`
 
-### Student dashboard (login required)
-- `GET /api/dashboard/overview`
-- `GET /api/dashboard/matches`
-- `GET /api/dashboard/jobs/new`
-- `GET /api/dashboard/applications/stats`
-- `GET /api/dashboard/progress`
+### Apply to an opportunity
+- `POST /api/opportunities/{id}/apply`
+Supports:
+- `id` (path)
+- optional `coverLetter` (request parameter)
 
 ---
 
-## 6) Save jobs and apply
+## 6) Track applications
 
-### Save a job (student-only)
-- `POST /api/jobs/{id}/save`
-
-### Apply to a job (student-only)
-- `POST /api/jobs/{id}/apply`
-
-### Track applications (student-only)
-- `GET /api/applications`
-- `GET /api/applications/{applicationId}`
-- `PUT /api/applications/{applicationId}/withdraw`
+Applications endpoints:
+- `GET /api/applications` — list all your applications
+- `GET /api/applications/{id}` — view one application
+- `PUT /api/applications/{id}/withdraw` — withdraw application
 
 ---
 
-## 7) Notifications (student-only)
-- `GET /api/notifications`
-- `PUT /api/notifications/{id}/read`
-- `PUT /api/notifications/mark-all-read`
+## 7) Dashboard and matching
+
+Dashboard endpoints:
+- `GET /api/dashboard/overview` — dashboard summary statistics
+- `GET /api/dashboard/matches` — AI-matched opportunities
+- `GET /api/dashboard/jobs/new` — new job postings
+- `GET /api/dashboard/applications/stats` — application status breakdown
+- `GET /api/dashboard/progress` — profile completion progress
 
 ---
 
-## 8) AI tools available to students (student-only)
+## 8) Notifications
 
-Base path: `/api/ai`
-
-- `POST /api/ai/chat`
-- `GET /api/ai/chat/history`
-- `POST /api/ai/cv-review`
-- `POST /api/ai/career-advice`
-- `POST /api/ai/code-review`
-- `POST /api/ai/assignments`
-- `GET /api/ai/assignments`
-
-Recommended use:
-- Upload CV → run CV review
-- Fill profile → ask career advice
-- Use chat for opportunity decision support
+Notifications endpoints:
+- `GET /api/notifications` — list notifications
+- `PUT /api/notifications/{id}/read` — mark one as read
+- `PUT /api/notifications/mark-all-read` — mark all read
 
 ---
 
-## 9) Discord bot usage for students
+## 9) AI features for students
 
-### Getting started
-- Click **🚀 Get Started** when the bot posts the message in your Discord server.
+AI endpoints:
+- `POST /api/ai/chat` — chat with GPT career advisor
+- `GET /api/ai/chat/history` — get chat history
+- `POST /api/ai/cv-review` — AI-powered CV feedback
+- `POST /api/ai/career-advice` — personalized career advice
 
-### Commands (DM recommended)
-- `!status` → bot health
-- `!fetch` → fetch opportunities based on your skills + career interest
-- `!ask <question>` → GPT guidance using:
-  - your profile data (if available)
-  - opportunities assigned/saved for your Discord ID
-- Resume upload:
-  - send a PDF in DM when the bot prompts or when you’re in the upload step
+---
 
-Common Discord issues:
-- `!fetch` says profile incomplete → fill skills and career interest first
-- `!ask` fails → OPENAI_API_KEY is missing or GPTClient disabled
+## 10) Discord bot usage (optional)
+
+Commands:
+- `!start` — initializes bot interaction and shows action buttons
+- `!status` — checks bot status
+- `!fetch` — returns top 5 AI-matched opportunities based on profile
+- `!ask <question>` — GPT-powered career advice
+- `!clean <number>` — deletes recent messages (1–100)
+
+Buttons shown after `!start`:
+- Create Profile
+- Upload CV
+- Match Jobs
+- Ask GPT
+
+---
+
+## 11) Student tips and common issues
+
+### Tips
+- Keep skills and interests specific and aligned with roles you want.
+- Upload a clean, text-based PDF CV.
+- Use dashboard matches first, then search opportunities if needed.
+
+### Common issues
+**Unauthorized**
+- Log in again; ensure your access token is being sent.
+
+**CV upload rejected**
+- Ensure PDF only and ≤ 5MB.
+
+**Matches seem weak**
+- Your profile may be incomplete—add more specific skills and interests and upload a CV.
