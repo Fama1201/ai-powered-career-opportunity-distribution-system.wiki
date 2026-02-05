@@ -1,54 +1,4 @@
-<html>
-<body>
-<!--StartFragment--><html><head></head><body><h1>Coding Conventions</h1>
-<p>This document defines the coding standards and conventions followed in the <strong>Jobify CVUT</strong> project. The project consists of a Java Spring Boot backend, a JavaScript frontend, and a Discord bot component.</p>
-<hr>
-<h2>Standard Conventions Reference</h2>
-<p>The project follows established industry-standard coding conventions:</p>
-<h3>Java (Backend &amp; Discord Bot)</h3>
-<p><strong>Primary Reference:</strong><br>
-<a href="https://www.oracle.com/java/technologies/javase/codeconventions-contents.html">Oracle Java Code Conventions</a></p>
-<p><strong>Additional Reference:</strong><br>
-<a href="https://google.github.io/styleguide/javaguide.html">Google Java Style Guide</a></p>
-<h3>JavaScript (Frontend)</h3>
-<p><strong>Primary Reference:</strong><br>
-<a href="https://github.com/airbnb/javascript">Airbnb JavaScript Style Guide</a></p>
-<hr>
-<h2>Project-Specific Conventions</h2>
-<h3>Java Conventions</h3>
-<h4>Naming Conventions</h4>
-
-Element | Convention | Example
--- | -- | --
-Package names | Lowercase, dot-separated | com.jobifycvut.backend.service
-Class names | PascalCase (nouns) | AuthenticationService, UserRepository
-Interface names | PascalCase (nouns or adjectives) | JobSearchClient, OpenAiClient
-Method names | camelCase (verbs) | getUserById(), validateToken()
-Variable names | camelCase | accessToken, refreshToken
-Constants | UPPER_SNAKE_CASE | EMAIL_VERIFICATION_ENABLED, MAX_RETRY_ATTEMPTS
-Entity classes | PascalCase (singular) | User, Opportunity, StudentEntity
-DTO classes | PascalCase with suffix | AuthResponse, LoginRequest, CvUpdateRequest
-
-
-<h3>Workflow</h3>
-<ol>
-<li>Development happens in iteration branches</li>
-<li>Main/master contains only released versions</li>
-<li>Merge via merge request after code review</li>
-<li>Create tags for releases: <code>v1.0</code>, <code>v2.0</code>, <code>v3.0</code></li>
-</ol>
-<hr>
-<h2>Summary</h2>
-<p>Following these conventions ensures:</p>
-<ul>
-<li><strong>Consistency</strong> across the codebase</li>
-<li><strong>Readability</strong> for all team members</li>
-<li><strong>Maintainability</strong> for future development</li>
-<li><strong>Quality</strong> through automated checks</li>
-</ul>
-<p>All team members are expected to follow these conventions. Code reviews should verify compliance before merging.</p></body></html><!--EndFragment-->
-</body>
-</html># Coding Conventions
+# Coding Conventions
 
 This document defines the coding standards and conventions followed in the **Jobify CVUT** project. The project consists of a Java Spring Boot backend, a JavaScript frontend, and a Discord bot component.
 
@@ -61,15 +11,15 @@ The project follows established industry-standard coding conventions:
 ### Java (Backend & Discord Bot)
 
 **Primary Reference:**  
-[[Oracle Java Code Conventions](https://www.oracle.com/java/technologies/javase/codeconventions-contents.html)](https://www.oracle.com/java/technologies/javase/codeconventions-contents.html)
+[Oracle Java Code Conventions](https://www.oracle.com/java/technologies/javase/codeconventions-contents.html)
 
 **Additional Reference:**  
-[[Google Java Style Guide](https://google.github.io/styleguide/javaguide.html)](https://google.github.io/styleguide/javaguide.html)
+[Google Java Style Guide](https://google.github.io/styleguide/javaguide.html)
 
 ### JavaScript (Frontend)
 
 **Primary Reference:**  
-[[Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript)](https://github.com/airbnb/javascript)
+[Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript)
 
 ---
 
@@ -190,7 +140,7 @@ public class AuthException extends RuntimeException {
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     @ExceptionHandler(AuthException.class)
-    public ResponseEntity<Map<String, Object>> handleAuthException(AuthException ex) {
+    public ResponseEntity<Map> handleAuthException(AuthException ex) {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", ex.getMessage(), "error", "AUTH_ERROR"));
@@ -219,7 +169,7 @@ public class GlobalExceptionHandler {
 public class AuthenticationController {
     
     @PostMapping("/student/register")
-    public ResponseEntity<AuthResponse> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity register(@RequestBody RegisterRequest request) {
         // ...
     }
 }
@@ -506,14 +456,3 @@ For enforcing Java code style, Checkstyle can be integrated with the following c
 4. Create tags for releases: `v1.0`, `v2.0`, `v3.0`
 
 ---
-
-## Summary
-
-Following these conventions ensures:
-
-- **Consistency** across the codebase
-- **Readability** for all team members
-- **Maintainability** for future development
-- **Quality** through automated checks
-
-All team members are expected to follow these conventions. Code reviews should verify compliance before merging.
