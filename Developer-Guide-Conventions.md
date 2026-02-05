@@ -4,14 +4,6 @@ This Wiki defines the coding standards and conventions followed in the **Jobify 
 
 ---
 
-
-### JavaScript (Frontend)
-
-**Primary Reference:**  
-[Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript)
-
----
-
 ## Project-Specific Conventions
 
 ### Java Conventions
