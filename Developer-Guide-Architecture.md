@@ -562,8 +562,8 @@ The user flow diagram illustrates the typical interaction of a student with the 
 ### CI/CD Pipeline Stages
 
 1. **Build**: Compile Java source code with Gradle
-2. **Test**: Run JUnit 5 unit and integration tests
-3. **Quality**: SonarQube code quality analysis
+2. **Test**: Execute JUnit 5 unit tests and integration tests, and perform static code quality analysis using SonarQube to ensure code reliability and maintainability.
+3. **Release**: Publish the successfully tested JAR artifact as an official GitHub Release, making the application available for distribution.
 
 ---
 
