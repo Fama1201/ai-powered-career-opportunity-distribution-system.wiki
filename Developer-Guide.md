@@ -6,10 +6,10 @@ This guide describes the system architecture, major components, API structure, b
 ## 1) High-level architecture
 
 Jobify CVUT consists of:
-- **Spring Boot Backend**: REST API for auth, profile, CV, opportunities, applications, dashboard, AI, notifications, HR functionality
+- **Spring Boot Backend**: REST API for authentication, profiles, CVs, opportunities, applications, dashboard, AI features, notifications, and HR functionality
 - **Web Frontend**: responsive UI (student and HR dashboards, light/dark themes)
 - **Discord Bot (JDA 5.0)**: interactive onboarding, CV processing, job matching, GPT career advisor
-- **PostgreSQL (NeonDB)**: persistent data storage for users, profiles, opportunities, applications, interactions, notifications, feedback, etc.
+- **PostgreSQL (NeonDB)**: persistent storage (users, profiles, opportunities, applications, interactions, notifications, feedback, etc.)
 
 ---
 
@@ -35,13 +35,13 @@ Base URL (local):
 - `http://localhost:8080`
 
 Auth requirement:
-- Most endpoints require:
-  `Authorization: Bearer <accessToken>`
-- Public endpoints include authentication routes and `/health`.
+- All endpoints require a JWT Bearer token in the Authorization header except public endpoints.
+
+Authorization header format:
+- `Authorization: Bearer <accessToken>`
 
 REST behavior:
-- Uses standard HTTP codes:
-  200, 201, 400, 401, 403, 404, 500
+- Standard HTTP codes: 200, 201, 400, 401, 403, 404, 500
 
 ---
 
@@ -70,8 +70,8 @@ REST behavior:
 
 ### CV (`/api/cv`)
 - `GET /api/cv`
-- `POST /api/cv/upload` (PDF only, max 5MB)
-- `PUT /api/cv/update`
+- `POST /api/cv/upload` (PDF only, max 5MB, multipart/form-data)
+- `PUT /api/cv/update` (application/json)
 - `DELETE /api/cv`
 
 ### Opportunities (`/api/opportunities`)
@@ -105,89 +105,83 @@ REST behavior:
 - `PUT /api/notifications/mark-all-read`
 
 ### Health
-- `GET /health` → returns `{"status":"UP","timestamp":"ISO-8601"}`
+- `GET /health` → `{"status":"UP","timestamp":"ISO-8601"}`
 
 ---
 
 ## 5) Security (JWT + RBAC)
 
-### JWT flow
-- Passwords are hashed using BCrypt (strength 12).
-- Login generates:
-  - access token (24h validity)
-  - refresh token (7d validity)
-- Client stores tokens and sends access token on protected routes.
+### JWT details
+- Password hashing: BCrypt (strength 12)
+- Token validity:
+  - access token: 24 hours
+  - refresh token: 7 days
+- Refresh: `POST /api/auth/refresh`
 
-### RBAC summary
-- STUDENT accesses:
+### RBAC summary (documented)
+- STUDENT:
   `/api/profile/*, /api/cv/*, /api/opportunities/*, /api/applications/*, /api/dashboard/*, /api/ai/*, /api/notifications/*`
-- HR accesses:
-  `/api/hr/*`
-- Public access:
-  auth endpoints and `/health` (and any explicitly public GET routes such as opportunities listing, depending on backend configuration).
+- HR:
+  `/api/hr/*, /api/opportunities (POST/PUT/DELETE), /api/applications (view all for their jobs)`
+- Anonymous:
+  `/api/auth/*, /health, /api/opportunities (GET only)`
 
 ---
 
 ## 6) Discord bot implementation
 
-### Commands
+### Bot commands
 - `!start` — initialize bot interaction and show action buttons
-- `!status` — operational check
-- `!fetch` — top 5 personalized AI-matched opportunities based on profile
-- `!ask <question>` — GPT-powered career advice
+- `!status` — check bot operational status
+- `!fetch` — get top 5 personalized job matches
+- `!ask <question>` — ask AI career advisor
 - `!clean <number>` — delete recent messages (1–100)
 
-### Interactive components (buttons)
-- Create Profile: multi-step workflow (collects name/email/skills/education)
-- Upload CV: prompts user to upload PDF CV; processes with PDFBox; extracts skills/education/experience
-- Match Jobs: runs matching and returns top 5 with scores
-- Ask GPT: opens GPT-based guidance chat and uses saved context/history
+### Interactive buttons
+- Create Profile
+- Upload CV
+- Match Jobs
+- Ask GPT
 
 ### CV processing (PDFBox)
 Implementation file:
 - `src/main/java/util/PdfUtils.java`
 
-The PDF parsing supports extraction of:
-- personal information (regex patterns)
-- technical skills (languages, frameworks, tools)
-- education information
-- experience segments (dates, roles, companies, bullet responsibilities)
+CV extraction includes:
+- Personal info (name/email/phone/location via patterns)
+- Technical skills (languages/frameworks/tools)
+- Education parsing
+- Experience parsing (job titles, dates, responsibilities)
 
-### OpenAI integration (GPT-4)
+### OpenAI integration
 Implementation file:
 - `src/main/java/bot/GPTClient.java`
 
-Documented parameters:
-- model: `gpt-4-turbo-preview`
-- max tokens: 2000
-- temperature: 0.7
-- context includes: profile data, CV content, saved jobs, and previous chat history
+Documented settings:
+- Model: `gpt-4-turbo-preview`
+- Max tokens: 2000
+- Temperature: 0.7
+- Context includes: profile data, CV content, saved jobs/preferences, and chat history
 
 ---
 
 ## 7) Environment variables
 
 Required:
-- `DISCORD_TOKEN` — Discord bot authentication token
+- `DISCORD_TOKEN` — Discord bot token
 - `DB_URL` — PostgreSQL JDBC URL
 - `DB_USER` — database username
 - `DB_PASSWORD` — database password
-- `JWT_SECRET` — signing secret for JWT
+- `JWT_SECRET` — JWT signing secret
 
 Optional:
-- `OPENAI_API_KEY` — enable AI features via OpenAI
-
-Optional:
-- `SERVER_PORT` — Spring Boot server port (default 8080)
+- `OPENAI_API_KEY` — required to enable AI features
+- `SERVER_PORT` — Spring server port (default 8080)
 
 ---
 
 ## 8) Build and run
 
-### Build and test
+Build everything:
 ```bash
 ./gradlew clean build
-./gradlew test
-
-
-
