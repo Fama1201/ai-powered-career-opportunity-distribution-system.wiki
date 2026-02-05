@@ -20,7 +20,8 @@ Jobify ČVUT is a multi-channel career opportunity distribution system that conn
 The following diagram shows the main components of the application and how they interact with each other.
 
 ```
-<img width="1881" height="1269" alt="System Architecture Diagram" src="https://github.com/user-attachments/assets/604a8eef-4852-4418-9a8b-6cdb42ab2e5d" />
+<img width="1881" height="1269" alt="System Architecture Diagram" src="https://github.com/user-attachments/assets/dc5b0f52-6c10-41be-90fd-ce902a662038" />
+
 
 ```
 
