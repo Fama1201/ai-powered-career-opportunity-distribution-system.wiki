@@ -598,10 +598,6 @@ The following PlantUML diagram files are available for this project:
 | Sequence Diagram | `sequence-job-application.puml` | Job application flow |
 | ER Diagram | `entity-relationship-diagram.puml` | Database schema |
 
-To generate diagrams:
-1. Use [PlantUML Online Server](https://www.plantuml.com/plantuml)
-2. Or install PlantUML locally and run: `plantuml filename.puml`
-3. Or import into Enterprise Architect
 
 ---
 
