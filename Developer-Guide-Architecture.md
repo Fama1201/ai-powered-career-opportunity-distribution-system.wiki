@@ -1,6 +1,6 @@
 # System Architecture
 
-This document describes the overall architecture of the **Jobify CVUT** system, including the main components, their interactions, and external service integrations.
+This Wiki describes the overall architecture of the **Jobify CVUT** system, including the main components, their interactions, and external service integrations.
 
 ---
 
