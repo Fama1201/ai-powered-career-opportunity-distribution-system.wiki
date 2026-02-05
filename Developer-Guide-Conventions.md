@@ -1,436 +1,605 @@
 # Coding Conventions
 
-This Wiki defines the coding standards and conventions followed in the **Jobify CVUT** project. The project consists of a Java Spring Boot backend, a JavaScript frontend, and a Discord bot component.
+This Wiki describes the coding standards and conventions followed in the Jobify CVUT project. All team members are expected to follow these guidelines to maintain code consistency and quality.
 
 ---
 
-## Project-Specific Conventions
+## Standard Conventions Reference
 
-### Java Conventions
+This project follows established industry-standard coding conventions:
 
-#### Naming Conventions
+| Language/Technology | Standard Reference |
+|---------------------|-------------------|
+| **Java** | [Oracle Java Code Conventions](https://www.oracle.com/java/technologies/javase/codeconventions-introduction.html) |
+| **JavaScript** | [Airbnb JavaScript Style Guide](https://github.com/airbnb/javascript) |
+| **CSS** | [CSS Guidelines by Harry Roberts](https://cssguidelin.es/) |
+| **REST API** | [RESTful API Design Best Practices](https://restfulapi.net/) |
 
-| Element | Convention | Example |
-|---------|------------|---------|
-| Package names | Lowercase, dot-separated | `com.jobifycvut.backend.service` |
-| Class names | PascalCase (nouns) | `AuthenticationService`, `UserRepository` |
-| Interface names | PascalCase (nouns or adjectives) | `JobSearchClient`, `OpenAiClient` |
-| Method names | camelCase (verbs) | `getUserById()`, `validateToken()` |
-| Variable names | camelCase | `accessToken`, `refreshToken` |
-| Constants | UPPER_SNAKE_CASE | `EMAIL_VERIFICATION_ENABLED`, `MAX_RETRY_ATTEMPTS` |
-| Entity classes | PascalCase (singular) | `User`, `Opportunity`, `StudentEntity` |
-| DTO classes | PascalCase with suffix | `AuthResponse`, `LoginRequest`, `CvUpdateRequest` |
+---
 
-#### Package Structure
+## Java Conventions (Backend)
+
+### Package Structure
+
+The backend follows a layered architecture with the following package organization:
 
 ```
 com.jobifycvut.backend/
-├── controller/          # REST API controllers
-├── service/             # Business logic services
-├── repository/          # Data access interfaces (JPA)
-├── model/               # Entity classes
-├── dto/                 # Data Transfer Objects (Request/Response)
-├── exception/           # Custom exceptions
-├── security/            # Security configuration and filters
-└── util/                # Utility classes
-
-bot/
-├── ai/                  # AI/GPT integration
-├── api/                 # External API clients
-├── storage/             # DAO classes for database access
-└── util/                # Utility classes
+├── controller/     # REST API endpoints (@RestController)
+├── service/        # Business logic (@Service)
+├── repository/     # Data access layer (@Repository)
+├── model/          # JPA Entity classes (@Entity)
+├── dto/            # Data Transfer Objects (Request/Response)
+├── security/       # Security configuration and filters
+├── config/         # Application configuration classes
+└── exception/      # Custom exception classes
 ```
 
-#### Class Structure
+### Naming Conventions
+
+| Element | Convention | Example |
+|---------|------------|---------|
+| **Package** | lowercase, dot-separated | `com.jobifycvut.backend.controller` |
+| **Class** | PascalCase, noun | `StudentEntity`, `AiService` |
+| **Interface** | PascalCase, adjective or noun | `JobSearchClient`, `OpenAiClient` |
+| **Method** | camelCase, verb | `getJobMatches()`, `findByEmail()` |
+| **Variable** | camelCase | `studentId`, `accessToken` |
+| **Constant** | UPPER_SNAKE_CASE | `TEST_EMAIL`, `API_BASE_URL` |
+| **Entity class** | PascalCase + `Entity` suffix | `StudentEntity`, `InteractionEntity` |
+| **Repository** | PascalCase + `Repository` suffix | `StudentRepository`, `UserRepository` |
+| **Service** | PascalCase + `Service` suffix | `AiService`, `AuthenticationService` |
+| **Controller** | PascalCase + `Controller` suffix | `AiController`, `ProfileController` |
+| **DTO** | PascalCase + `Request`/`Response` suffix | `ChatRequest`, `ChatResponse` |
+
+### Class Structure
 
 Classes should be organized in the following order:
 
-1. Static fields (constants)
-2. Instance fields
-3. Constructors
-4. Public methods
-5. Private/helper methods
-6. Getters and setters
-
-**Example:**
 ```java
+package com.jobifycvut.backend.service;
+
+// 1. Import statements (grouped: java.*, jakarta.*, org.*, com.*)
+import java.util.List;
+import org.springframework.stereotype.Service;
+import com.jobifycvut.backend.dto.ChatResponse;
+
+// 2. Class declaration with annotations
 @Service
-public class AuthenticationService {
+public class AiService {
 
-    // 1. Constants
-    private static final boolean EMAIL_VERIFICATION_ENABLED = false;
+    // 3. Static fields and constants
+    private static final int MAX_TOKENS = 2000;
 
-    // 2. Instance fields (dependencies)
-    private final UserRepository userRepository;
-    private final JwtUtil jwtUtil;
+    // 4. Instance fields (final first, then mutable)
+    private final InteractionRepository interactionRepository;
+    private final StudentContextService studentContextService;
 
-    // 3. Constructor (dependency injection)
-    public AuthenticationService(UserRepository userRepository, JwtUtil jwtUtil) {
-        this.userRepository = userRepository;
-        this.jwtUtil = jwtUtil;
+    // 5. Constructor(s) - prefer constructor injection
+    public AiService(InteractionRepository interactionRepository,
+                     StudentContextService studentContextService) {
+        this.interactionRepository = interactionRepository;
+        this.studentContextService = studentContextService;
     }
 
-    // 4. Public methods
-    public AuthResponse register(RegisterRequest request) {
-        // ...
+    // 6. Public methods
+    public ChatResponse chat(Long userId, String message) {
+        // implementation
     }
 
-    // 5. Private helper methods
-    private void validateRequest(RegisterRequest request) {
-        // ...
+    // 7. Private helper methods
+    private String safeTrim(String s) {
+        return s == null ? "" : s.trim();
     }
 }
 ```
 
-#### Dependency Injection
+### Entity Classes
 
-- Use **constructor injection** for required dependencies
-- Avoid field injection with `@Autowired`
-- Mark dependencies as `final`
-
-**Correct:**
-```java
-private final UserRepository userRepository;
-
-public AuthenticationService(UserRepository userRepository) {
-    this.userRepository = userRepository;
-}
-```
-
-**Avoid:**
-```java
-@Autowired
-private UserRepository userRepository;
-```
-
-#### Exception Handling
-
-- Use custom exceptions for domain-specific errors
-- Handle exceptions at the controller level using `@RestControllerAdvice`
-- Log exceptions with appropriate detail levels
+Entity classes follow JPA conventions:
 
 ```java
-// Custom exception
-public class AuthException extends RuntimeException {
-    public AuthException(String message) {
-        super(message);
-    }
-}
+@Entity
+@Table(name = "student")  // Explicit table mapping
+public class StudentEntity {
 
-// Global handler
-@RestControllerAdvice
-public class GlobalExceptionHandler {
-    @ExceptionHandler(AuthException.class)
-    public ResponseEntity<Map> handleAuthException(AuthException ex) {
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("message", ex.getMessage(), "error", "AUTH_ERROR"));
-    }
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // Use @Column for snake_case database columns
+    @Column(name = "career_interest")
+    private String careerInterest;
+
+    @Column(name = "cv_text", columnDefinition = "TEXT")
+    private String cvText;
+
+    // Getters and setters (or use Lombok @Data)
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 }
 ```
 
-#### REST API Conventions
+### Repository Interfaces
 
-| HTTP Method | Purpose | URL Pattern | Example |
-|-------------|---------|-------------|---------|
-| GET | Retrieve resource(s) | `/api/{resource}` | `GET /api/jobs` |
-| GET | Retrieve single resource | `/api/{resource}/{id}` | `GET /api/jobs/123` |
-| POST | Create resource | `/api/{resource}` | `POST /api/auth/login` |
-| PUT | Update resource | `/api/{resource}/{id}` | `PUT /api/profile` |
-| DELETE | Delete resource | `/api/{resource}/{id}` | `DELETE /api/cv` |
+```java
+@Repository
+public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
 
-**Controller naming:**
-- Use `@RestController` annotation
-- Use `@RequestMapping` for base path
-- Method names should describe the action
+    // Method naming follows Spring Data JPA conventions
+    Optional<StudentEntity> findByDiscordId(String discordId);
+    Optional<StudentEntity> findByEmail(String email);
+
+    // Custom queries use @Query annotation
+    @Query("""
+        SELECT s FROM StudentEntity s
+        WHERE LOWER(s.skills) LIKE LOWER(CONCAT('%', :skills, '%'))
+        """)
+    List<StudentEntity> search(@Param("skills") String skills);
+}
+```
+
+### Controller Classes
 
 ```java
 @RestController
-@RequestMapping("/api/auth")
-public class AuthenticationController {
-    
-    @PostMapping("/student/register")
-    public ResponseEntity register(@RequestBody RegisterRequest request) {
-        // ...
+@RequestMapping("/api/ai")
+public class AiController {
+
+    private final AiService aiService;
+
+    // Constructor injection (no @Autowired needed with single constructor)
+    public AiController(AiService aiService) {
+        this.aiService = aiService;
+    }
+
+    @PostMapping("/chat")
+    public ResponseEntity<ChatResponse> chat(@RequestBody ChatRequest req) {
+        Long userId = SecurityUtil.requireUserId();
+        ChatResponse reply = aiService.chat(userId, req.getMessage());
+        return ResponseEntity.ok(reply);
     }
 }
 ```
 
-#### Comments and Documentation
+### Exception Handling
 
-- Use Javadoc for public classes and methods
-- Use inline comments sparingly and only when necessary
-- Self-documenting code is preferred over comments
+Use `ResponseStatusException` for HTTP error responses:
 
 ```java
-/**
- * This is the main entry point for the Discord bot.
- * It initializes the bot with necessary API keys, registers event listeners,
- * and starts the bot session using the JDA library.
- */
-public class BotMain {
-    // ...
+if (cvText.isEmpty()) {
+    throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "CV is empty. Please upload your CV first."
+    );
 }
 ```
 
 ---
 
-### JavaScript Conventions
+## JavaScript Conventions (Frontend)
 
-#### Naming Conventions
+### File Organization
+
+```
+website-frontend/
+├── js/
+│   ├── api.js           # API client layer
+│   ├── config.js        # Configuration constants
+│   ├── main.js          # Global utilities
+│   ├── utils.js         # Helper functions
+│   └── [page-name].js   # Page-specific scripts
+├── css/
+│   ├── style.css        # Global styles
+│   └── [page-name].css  # Page-specific styles
+└── pages/
+    └── *.html           # HTML pages
+```
+
+### Naming Conventions
 
 | Element | Convention | Example |
 |---------|------------|---------|
-| Variables | camelCase | `accessToken`, `userEmail` |
-| Functions | camelCase | `getUserProfile()`, `handleLogin()` |
-| Constants | UPPER_SNAKE_CASE | `API_BASE_URL`, `MAX_RETRY_ATTEMPTS` |
-| Object keys | camelCase | `firstName`, `lastName` |
-| CSS classes | kebab-case | `main-container`, `btn-primary` |
-| HTML IDs | kebab-case | `login-form`, `user-profile` |
+| **File** | kebab-case | `hr-dashboard.js`, `career-advisor.js` |
+| **Variable** | camelCase | `accessToken`, `jobMatches` |
+| **Function** | camelCase, verb prefix | `getJobMatches()`, `handleSubmit()` |
+| **Constant** | UPPER_SNAKE_CASE | `API_BASE_URL`, `MAX_FILE_SIZE` |
+| **API Object** | PascalCase | `StudentAPI`, `HrAPI` |
+| **CSS Class** | kebab-case | `.nav-link`, `.job-card` |
+| **ID** | camelCase | `#loginForm`, `#submitButton` |
 
-#### API Module Structure
-
-API calls are organized in module objects:
+### JavaScript Code Style
 
 ```javascript
+/**
+ * API Layer - Real Backend Integration
+ * Uses actual backend endpoints from Spring Boot controllers
+ */
+
 const StudentAPI = {
+    /**
+     * Make authenticated API request
+     * @param {string} endpoint - API endpoint path
+     * @param {Object} options - Fetch options
+     * @returns {Promise<Object>} Response data
+     */
     async request(endpoint, options = {}) {
-        // Base request method
+        const token = getAccessToken();
+        if (!token) {
+            throw new Error('Not authenticated');
+        }
+
+        const defaultOptions = {
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            }
+        };
+
+        const mergedOptions = {
+            ...defaultOptions,
+            ...options,
+            headers: {
+                ...defaultOptions.headers,
+                ...(options.headers || {})
+            }
+        };
+
+        try {
+            const response = await fetch(
+                `${CONFIG.API_BASE_URL}${endpoint}`,
+                mergedOptions
+            );
+            
+            if (!response.ok) {
+                const error = await response.json()
+                    .catch(() => ({ message: response.statusText }));
+                throw new Error(error.message || `HTTP ${response.status}`);
+            }
+
+            return await response.json();
+        } catch (error) {
+            console.error('API Request Error:', error);
+            throw error;
+        }
     },
 
-    // ========== DASHBOARD ==========
+    // Method naming: verb + noun
     async getDashboardOverview() {
         return this.request(CONFIG.ENDPOINTS.DASHBOARD_OVERVIEW);
     },
 
-    // ========== JOBS ==========
     async getJobMatches() {
         return this.request(CONFIG.ENDPOINTS.DASHBOARD_MATCHES);
     }
 };
 ```
 
-#### Configuration Management
-
-Centralize configuration in a dedicated file:
-
-```javascript
-const CONFIG = {
-    API_BASE_URL: '/api',
-    
-    ENDPOINTS: {
-        STUDENT_LOGIN: '/auth/student/login',
-        DASHBOARD_OVERVIEW: '/dashboard/overview'
-    },
-    
-    STORAGE_KEYS: {
-        ACCESS_TOKEN: 'accessToken',
-        USER_TYPE: 'userType'
-    },
-    
-    ERROR_MESSAGES: {
-        NETWORK_ERROR: 'Network error. Please check your connection.'
-    }
-};
-```
-
-#### Async/Await Pattern
-
-Use `async/await` for asynchronous operations:
-
-```javascript
-async function loadDashboard() {
-    try {
-        const overview = await StudentAPI.getDashboardOverview();
-        renderDashboard(overview);
-    } catch (error) {
-        console.error('Failed to load dashboard:', error);
-        showErrorMessage(CONFIG.ERROR_MESSAGES.SERVER_ERROR);
-    }
-}
-```
-
-#### Error Handling
-
-- Always wrap API calls in try-catch blocks
-- Log errors to console for debugging
-- Display user-friendly error messages
+### Error Handling
 
 ```javascript
 try {
-    const response = await fetch(url, options);
-    if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-    }
-    return await response.json();
+    const data = await StudentAPI.getProfile();
+    renderProfile(data);
 } catch (error) {
-    console.error('API Request Error:', error);
-    throw error;
+    console.error('Failed to load profile:', error);
+    showErrorNotification(error.message);
 }
 ```
 
 ---
 
-### Database Conventions
+## CSS Conventions
 
-#### Table Naming
+### CSS Variables (Custom Properties)
 
-- Use **snake_case** for table names
-- Use **plural** names for tables
-- Use **singular** names for entity classes
+Define theme colors and common values as CSS variables:
 
-| Table Name | Entity Class |
-|------------|--------------|
-| `users` | `User` |
-| `opportunities` | `Opportunity` |
-| `job_applications` | `JobApplicationEntity` |
-| `saved_jobs` | `SavedJob` |
+```css
+:root {
+    /* Color Palette */
+    --primary-blue: #2563EB;
+    --secondary-purple: #7C3AED;
+    --accent-orange: #F59E0B;
+    --success-green: #10B981;
+    --error-red: #EF4444;
 
-#### Column Naming
+    /* Background Colors */
+    --dark-bg: #0F172A;
+    --dark-secondary: #1E293B;
+    --card-bg: rgba(255, 255, 255, 0.05);
 
-- Use **snake_case** for column names
-- Map to **camelCase** in Java using `@Column` annotation
+    /* Text Colors */
+    --text-primary: #FFFFFF;
+    --text-secondary: #CBD5E1;
 
-```java
-@Column(name = "first_name")
-private String firstName;
+    /* Borders */
+    --border-color: rgba(255, 255, 255, 0.1);
+}
+```
 
-@Column(name = "created_at")
-private Instant createdAt;
+### Class Naming
+
+Use kebab-case and follow a consistent naming pattern:
+
+```css
+/* Component name */
+.job-card { }
+
+/* Component element */
+.job-card-header { }
+.job-card-body { }
+.job-card-footer { }
+
+/* Component modifier */
+.job-card-featured { }
+.job-card-expired { }
+
+/* State classes */
+.is-active { }
+.is-loading { }
+.is-hidden { }
+```
+
+### Selector Specificity
+
+Keep specificity low and avoid deep nesting:
+
+```css
+/* Good: Low specificity */
+.nav-link { }
+.nav-link:hover { }
+.nav-link.is-active { }
+
+/* Avoid: High specificity */
+.navbar .nav-links .nav-link.active:hover { }
 ```
 
 ---
 
-### Testing Conventions
+## Database Conventions
 
-#### Test Class Naming
+### Table Naming
 
-- Test classes: `{ClassName}Test`
-- Example: `AuthenticationServiceTest`, `UserRepositoryTest`
+- Use **snake_case** for table and column names
+- Table names are **singular** (e.g., `student`, `opportunity`)
+- Use `_id` suffix for foreign keys
 
-#### Test Method Naming
+```sql
+CREATE TABLE student (
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT REFERENCES users(id),
+    career_interest TEXT,
+    cv_text TEXT,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+```
 
-Use descriptive names following the pattern: `{method}_{scenario}_{expectedResult}`
+### Column Mapping
+
+Map snake_case database columns to camelCase Java fields:
 
 ```java
+@Column(name = "career_interest")
+private String careerInterest;
+
+@Column(name = "cv_text")
+private String cvText;
+```
+
+---
+
+## Git Commit Conventions
+
+This project follows the [Conventional Commits](https://www.conventionalcommits.org/) specification.
+
+### Commit Message Format
+
+```
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer]
+```
+
+### Commit Types
+
+| Type | Description | Example |
+|------|-------------|---------|
+| `feat` | New feature | `feat(api): add job search endpoint` |
+| `fix` | Bug fix | `fix(auth): resolve JWT expiration handling` |
+| `docs` | Documentation only | `docs: update API documentation` |
+| `style` | Code formatting (no logic change) | `style: apply code formatting rules` |
+| `refactor` | Code refactoring | `refactor(db): optimize query performance` |
+| `test` | Adding or fixing tests | `test: add HR auth controller tests` |
+| `chore` | Build/tooling changes | `chore: update Spring Boot to 3.2.0` |
+| `perf` | Performance improvement | `perf: optimize database queries` |
+
+### Commit Examples
+
+```bash
+# Feature
+git commit -m "feat(profile): add CV upload functionality"
+
+# Bug fix
+git commit -m "fix(auth): handle token refresh edge case"
+
+# Documentation
+git commit -m "docs: add coding conventions to wiki"
+
+# Tests
+git commit -m "test(service): add unit tests for AiService"
+
+# Refactoring
+git commit -m "refactor(api): extract common request logic"
+```
+
+---
+
+## Testing Conventions
+
+### Test Class Naming
+
+```
+[ClassName]Test.java
+```
+
+Examples: `HrAuthControllerTest.java`, `AiServiceTest.java`
+
+### Test Method Naming
+
+Use descriptive names that indicate what is being tested:
+
+```java
+// Pattern: test[Number]_[MethodName]_[Scenario]
 @Test
-void register_whenEmailExists_throws() {
-    // ...
+@Order(1)
+public void test1_Register_Success() throws Exception {
+    // test implementation
 }
 
+// Alternative pattern: methodName_scenario_expectedResult
 @Test
-void login_success_returnsTokens() {
-    // ...
-}
-
-@Test
-void refreshToken_valid() {
-    // ...
+void chat_emptyCV_throwsBadRequest() {
+    // test implementation
 }
 ```
 
-#### Test Structure (AAA Pattern)
+### Test Organization
 
 ```java
-@Test
-void login_success_returnsTokens() {
-    // Arrange
-    when(userRepository.findByEmail("user@example.com")).thenReturn(Optional.of(user));
-    when(jwtUtil.generateAccessToken(user)).thenReturn("access");
-    
-    // Act
-    LoginRequest req = new LoginRequest("user@example.com", "pass");
-    AuthResponse response = service.login(req);
-    
-    // Assert
-    assertEquals("access", response.getAccessToken());
-    assertEquals("Bearer", response.getTokenType());
+@SpringBootTest(classes = JobifyBackendApplication.class)
+@AutoConfigureMockMvc
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+public class HrAuthControllerTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    // Constants for test data
+    private static final String TEST_EMAIL = "hr_test_" + UUID.randomUUID() + "@example.com";
+    private static final String TEST_PASSWORD = "StrongPassword123!";
+
+    @Test
+    @Order(1)
+    public void test1_Register_Success() throws Exception {
+        HrRegisterRequest request = new HrRegisterRequest();
+        request.setEmail(TEST_EMAIL);
+        request.setPassword(TEST_PASSWORD);
+
+        mockMvc.perform(post("/api/hr/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("HR User registered successfully"));
+    }
 }
 ```
 
 ---
 
-## Git Commit Message Conventions
+## API Design Conventions
 
-### Format
+### RESTful Endpoint Naming
 
-```
-<type>(<scope>): <subject>
+| Operation | HTTP Method | Endpoint Pattern | Example |
+|-----------|-------------|------------------|---------|
+| List all | GET | `/api/{resources}` | `GET /api/jobs` |
+| Get one | GET | `/api/{resources}/{id}` | `GET /api/jobs/123` |
+| Create | POST | `/api/{resources}` | `POST /api/jobs` |
+| Update | PUT | `/api/{resources}/{id}` | `PUT /api/jobs/123` |
+| Partial update | PATCH | `/api/{resources}/{id}` | `PATCH /api/jobs/123` |
+| Delete | DELETE | `/api/{resources}/{id}` | `DELETE /api/jobs/123` |
+| Custom action | POST | `/api/{resources}/{id}/{action}` | `POST /api/jobs/123/apply` |
 
-<body>
+### Response Format
 
-<footer>
-```
-
-### Types
-
-| Type | Description |
-|------|-------------|
-| `feat` | New feature |
-| `fix` | Bug fix |
-| `docs` | Documentation changes |
-| `style` | Code style changes (formatting, no logic change) |
-| `refactor` | Code refactoring |
-| `test` | Adding or updating tests |
-| `chore` | Build, CI/CD, or tooling changes |
-
-### Scope (Optional)
-
-Indicates the affected area: `auth`, `api`, `frontend`, `bot`, `db`, `ci`
-
-### Examples
-
-```
-feat(auth): add JWT refresh token endpoint
-
-fix(api): resolve null pointer in job matching service
-
-docs: update README with deployment instructions
-
-test(service): add unit tests for AuthenticationService
-
-chore(ci): configure SonarQube quality gate
+Successful responses:
+```json
+{
+    "id": 123,
+    "name": "Software Developer",
+    "status": "OPEN"
+}
 ```
 
-### Rules
+Error responses:
+```json
+{
+    "message": "Resource not found",
+    "status": 404,
+    "timestamp": "2026-02-05T10:30:00Z"
+}
+```
 
-1. Use imperative mood in the subject line ("add" not "added")
-2. Keep subject line under 50 characters
-3. Capitalize the first letter of the subject
-4. Do not end the subject with a period
-5. Separate subject from body with a blank line
-6. Use the body to explain *what* and *why* (not *how*)
+---
+
+## Code Documentation
+
+### Java Documentation (Javadoc)
+
+Document public classes and methods:
+
+```java
+/**
+ * Represents the 'student' table in the PostgreSQL database.
+ * Each instance of this class corresponds to one row in the table.
+ * This is the "Model" in the MVC architecture.
+ */
+@Entity
+@Table(name = "student")
+public class StudentEntity {
+    // ...
+}
+```
+
+### JavaScript Documentation (JSDoc)
+
+```javascript
+/**
+ * Make authenticated API request
+ * @param {string} endpoint - API endpoint path
+ * @param {Object} options - Fetch options
+ * @returns {Promise<Object>} Response data
+ * @throws {Error} When not authenticated or request fails
+ */
+async request(endpoint, options = {}) {
+    // implementation
+}
+```
 
 ---
 
 ## Code Quality Tools
 
-### SonarQube
+### Static Analysis
 
-The project uses SonarQube for static code analysis. Quality gates include:
-- Code coverage threshold
-- No critical/blocker issues
-- Code duplication limits
-- Technical debt ratio
+- **SonarQube**: Integrated in CI/CD pipeline for code quality checks
+- **Checkstyle**: Java code style verification (optional)
+
+### Continuous Integration
+
+All code must pass the following CI checks before merging:
+
+1. **Build**: `./gradlew build`
+2. **Tests**: `./gradlew test`
+3. **Code Quality**: SonarQube analysis (if configured)
+
+---
+
+## Summary
+
+Following these conventions ensures:
+
+- **Consistency** across the codebase
+- **Readability** for all team members
+- **Maintainability** for future development
+- **Quality** through standardized practices
 
 
 ---
 
-## Version Control Workflow
 
-### Branch Naming
-
-| Branch Type | Pattern | Example |
-|-------------|---------|---------|
-| Feature | `feature/{ticket-id}-{description}` | `feature/SP2-15-add-notifications` |
-| Bugfix | `fix/{ticket-id}-{description}` | `fix/SP2-22-login-error` |
-| Iteration | `iteration-{number}` | `iteration-1`, `iteration-2` |
-
-### Workflow
-
-1. Development happens in iteration branches
-2. Main/master contains only released versions
-3. Merge via merge request after code review
-4. Create tags for releases: `v1.0`, `v2.0`, `v3.0`
-
----
