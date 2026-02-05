@@ -1,595 +1,687 @@
-# Coding Conventions
+# System Architecture
 
-This Wiki describes the coding standards and conventions followed in the Jobify CVUT project. All team members are expected to follow these guidelines to maintain code consistency and quality.
+This Wiki describes the overall architecture of the **Jobify CVUT** system, including the main components, their interactions, and external service integrations.
 
 ---
 
-## Java Conventions (Backend)
+## Overview
 
+Jobify CVUT is an AI-powered career opportunity distribution system that connects students with job and internship opportunities. The system provides multiple access channels (web application and Discord bot) and integrates with external AI services for intelligent matching and career guidance.
 
-#### Package Structure
+### Key Architectural Principles
+
+- **Separation of Concerns**: Each layer has distinct responsibilities
+- **RESTful API Design**: Backend exposes 60+ REST endpoints
+- **Stateless Authentication**: JWT-based authentication for scalability
+- **External Service Integration**: Modular integration with OpenAI and EXPERTS.AI
+- **Database Abstraction**: Spring Data JPA for database operations
+
+---
+
+## System Architecture Diagram
+
+### High-Level Architecture
 
 ```
-com.jobifycvut.backend/
-├── controller/          # REST API controllers
-├── service/             # Business logic services
-├── repository/          # Data access interfaces (JPA)
-├── model/               # Entity classes
-├── dto/                 # Data Transfer Objects (Request/Response)
-├── exception/           # Custom exceptions
-├── security/            # Security configuration and filters
-└── util/                # Utility classes
-
-bot/
-├── ai/                  # AI/GPT integration
-├── api/                 # External API clients
-├── storage/             # DAO classes for database access
-└── util/                # Utility classes
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                              USER LAYER                                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   ┌──────────────────┐              ┌──────────────────┐                    │
+│   │     Student      │              │  HR Representative│                    │
+│   │      User        │              │       User        │                    │
+│   └────────┬─────────┘              └────────┬─────────┘                    │
+│            │                                  │                              │
+└────────────┼──────────────────────────────────┼──────────────────────────────┘
+             │                                  │
+             ▼                                  ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           PRESENTATION LAYER                                 │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   ┌──────────────────┐              ┌──────────────────┐                    │
+│   │   Web Frontend   │              │   Discord Bot    │                    │
+│   │   (HTML/CSS/JS)  │              │      (JDA)       │                    │
+│   └────────┬─────────┘              └────────┬─────────┘                    │
+│            │ HTTP/REST                       │ Discord API                   │
+└────────────┼─────────────────────────────────┼───────────────────────────────┘
+             │                                 │
+             ▼                                 ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           APPLICATION LAYER                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   ┌─────────────────────────────────────────────────────────────────────┐   │
+│   │                    Spring Boot Backend                               │   │
+│   │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐  ┌────────────┐  │   │
+│   │  │ Controllers │  │  Services   │  │ Repositories│  │  Security  │  │   │
+│   │  │ (REST API)  │  │  (Logic)    │  │   (JPA)     │  │   (JWT)    │  │   │
+│   │  └─────────────┘  └─────────────┘  └─────────────┘  └────────────┘  │   │
+│   └─────────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+└──────────────────────────────┬───────────────────────────────────────────────┘
+                               │
+             ┌─────────────────┼─────────────────┐
+             │                 │                 │
+             ▼                 ▼                 ▼
+┌────────────────┐  ┌────────────────┐  ┌────────────────┐
+│   PostgreSQL   │  │   OpenAI API   │  │  EXPERTS.AI    │
+│   Database     │  │    (GPT-4)     │  │      API       │
+└────────────────┘  └────────────────┘  └────────────────┘
 ```
 
-### Naming Conventions
+### Component Communication Flow
 
-| Element | Convention | Example |
-|---------|------------|---------|
-| **Package** | lowercase, dot-separated | `com.jobifycvut.backend.controller` |
-| **Class** | PascalCase, noun | `StudentEntity`, `AiService` |
-| **Interface** | PascalCase, adjective or noun | `JobSearchClient`, `OpenAiClient` |
-| **Method** | camelCase, verb | `getJobMatches()`, `findByEmail()` |
-| **Variable** | camelCase | `studentId`, `accessToken` |
-| **Constant** | UPPER_SNAKE_CASE | `TEST_EMAIL`, `API_BASE_URL` |
-| **Entity class** | PascalCase + `Entity` suffix | `StudentEntity`, `InteractionEntity` |
-| **Repository** | PascalCase + `Repository` suffix | `StudentRepository`, `UserRepository` |
-| **Service** | PascalCase + `Service` suffix | `AiService`, `AuthenticationService` |
-| **Controller** | PascalCase + `Controller` suffix | `AiController`, `ProfileController` |
-| **DTO** | PascalCase + `Request`/`Response` suffix | `ChatRequest`, `ChatResponse` |
-
-### Class Structure
-
-Classes should be organized in the following order:
-
-```java
-package com.jobifycvut.backend.service;
-
-// 1. Import statements (grouped: java.*, jakarta.*, org.*, com.*)
-import java.util.List;
-import org.springframework.stereotype.Service;
-import com.jobifycvut.backend.dto.ChatResponse;
-
-// 2. Class declaration with annotations
-@Service
-public class AiService {
-
-    // 3. Static fields and constants
-    private static final int MAX_TOKENS = 2000;
-
-    // 4. Instance fields (final first, then mutable)
-    private final InteractionRepository interactionRepository;
-    private final StudentContextService studentContextService;
-
-    // 5. Constructor(s) - prefer constructor injection
-    public AiService(InteractionRepository interactionRepository,
-                     StudentContextService studentContextService) {
-        this.interactionRepository = interactionRepository;
-        this.studentContextService = studentContextService;
-    }
-
-    // 6. Public methods
-    public ChatResponse chat(Long userId, String message) {
-        // implementation
-    }
-
-    // 7. Private helper methods
-    private String safeTrim(String s) {
-        return s == null ? "" : s.trim();
-    }
-}
 ```
-
-### Entity Classes
-
-Entity classes follow JPA conventions:
-
-```java
-@Entity
-@Table(name = "student")  // Explicit table mapping
-public class StudentEntity {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    // Use @Column for snake_case database columns
-    @Column(name = "career_interest")
-    private String careerInterest;
-
-    @Column(name = "cv_text", columnDefinition = "TEXT")
-    private String cvText;
-
-    // Getters and setters (or use Lombok @Data)
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-}
-```
-
-### Repository Interfaces
-
-```java
-@Repository
-public interface StudentRepository extends JpaRepository<StudentEntity, Long> {
-
-    // Method naming follows Spring Data JPA conventions
-    Optional<StudentEntity> findByDiscordId(String discordId);
-    Optional<StudentEntity> findByEmail(String email);
-
-    // Custom queries use @Query annotation
-    @Query("""
-        SELECT s FROM StudentEntity s
-        WHERE LOWER(s.skills) LIKE LOWER(CONCAT('%', :skills, '%'))
-        """)
-    List<StudentEntity> search(@Param("skills") String skills);
-}
-```
-
-### Controller Classes
-
-```java
-@RestController
-@RequestMapping("/api/ai")
-public class AiController {
-
-    private final AiService aiService;
-
-    // Constructor injection (no @Autowired needed with single constructor)
-    public AiController(AiService aiService) {
-        this.aiService = aiService;
-    }
-
-    @PostMapping("/chat")
-    public ResponseEntity<ChatResponse> chat(@RequestBody ChatRequest req) {
-        Long userId = SecurityUtil.requireUserId();
-        ChatResponse reply = aiService.chat(userId, req.getMessage());
-        return ResponseEntity.ok(reply);
-    }
-}
-```
-
-### Exception Handling
-
-Use `ResponseStatusException` for HTTP error responses:
-
-```java
-if (cvText.isEmpty()) {
-    throw new ResponseStatusException(
-            HttpStatus.BAD_REQUEST,
-            "CV is empty. Please upload your CV first."
-    );
-}
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                                                                              │
+│  ┌─────────┐    HTTPS/REST     ┌─────────────────┐                          │
+│  │ Browser │ ◄────────────────► │  Spring Boot   │                          │
+│  │(Student)│                    │    Backend     │                          │
+│  └─────────┘                    │                │     ┌────────────────┐   │
+│                                 │  ┌──────────┐  │────►│   PostgreSQL   │   │
+│  ┌─────────┐    HTTPS/REST     │  │Controllers│  │     │    Database    │   │
+│  │ Browser │ ◄────────────────► │  ├──────────┤  │     └────────────────┘   │
+│  │  (HR)   │                    │  │ Services │  │                          │
+│  └─────────┘                    │  ├──────────┤  │     ┌────────────────┐   │
+│                                 │  │  Security│  │────►│   OpenAI API   │   │
+│  ┌─────────┐   Discord API     │  └──────────┘  │     │   (GPT-4)      │   │
+│  │ Discord │ ◄────────────────► │                │     └────────────────┘   │
+│  │ Client  │                    └─────────────────┘                         │
+│  └─────────┘                           │                                    │
+│                                        │          ┌────────────────┐        │
+│                                        └─────────►│  EXPERTS.AI    │        │
+│                                                   │      API       │        │
+│                                                   └────────────────┘        │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## JavaScript Conventions (Frontend)
+## Architecture Description
 
-### File Organization
+The system architecture diagram shows the main components of the application and how they interact with each other. The system is based on a **centralized backend architecture**, where all clients and external integrations communicate through the backend layer.
 
-```
-website-frontend/
-├── js/
-│   ├── api.js           # API client layer
-│   ├── config.js        # Configuration constants
-│   ├── main.js          # Global utilities
-│   ├── utils.js         # Helper functions
-│   └── [page-name].js   # Page-specific scripts
-├── css/
-│   ├── style.css        # Global styles
-│   └── [page-name].css  # Page-specific styles
-└── pages/
-    └── *.html           # HTML pages
-```
+### User Layer
 
-### Naming Conventions
+Students and HR representatives interact with the system either through a **web-based frontend** or via a **Discord bot**. Each user type has access to different functionalities:
 
-| Element | Convention | Example |
-|---------|------------|---------|
-| **File** | kebab-case | `hr-dashboard.js`, `career-advisor.js` |
-| **Variable** | camelCase | `accessToken`, `jobMatches` |
-| **Function** | camelCase, verb prefix | `getJobMatches()`, `handleSubmit()` |
-| **Constant** | UPPER_SNAKE_CASE | `API_BASE_URL`, `MAX_FILE_SIZE` |
-| **API Object** | PascalCase | `StudentAPI`, `HrAPI` |
-| **CSS Class** | kebab-case | `.nav-link`, `.job-card` |
-| **ID** | camelCase | `#loginForm`, `#submitButton` |
+- **Students**: Job matching, CV management, career advisor, job applications
+- **HR Representatives**: Job posting, candidate management, analytics dashboard
 
-### JavaScript Code Style
+### Presentation Layer
 
-```javascript
-/**
- * API Layer - Real Backend Integration
- * Uses actual backend endpoints from Spring Boot controllers
- */
+The presentation layer consists of two client interfaces:
 
-const StudentAPI = {
-    /**
-     * Make authenticated API request
-     * @param {string} endpoint - API endpoint path
-     * @param {Object} options - Fetch options
-     * @returns {Promise<Object>} Response data
-     */
-    async request(endpoint, options = {}) {
-        const token = getAccessToken();
-        if (!token) {
-            throw new Error('Not authenticated');
-        }
+1. **Web Frontend**: A responsive single-page application built with HTML, CSS, and JavaScript that communicates with the backend using REST APIs over HTTPS.
 
-        const defaultOptions = {
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`
-            }
-        };
+2. **Discord Bot**: A Java-based bot using the JDA (Java Discord API) library that enables students to interact with the system through Discord commands and interactive components.
 
-        const mergedOptions = {
-            ...defaultOptions,
-            ...options,
-            headers: {
-                ...defaultOptions.headers,
-                ...(options.headers || {})
-            }
-        };
+### Application Layer
 
-        try {
-            const response = await fetch(
-                `${CONFIG.API_BASE_URL}${endpoint}`,
-                mergedOptions
-            );
-            
-            if (!response.ok) {
-                const error = await response.json()
-                    .catch(() => ({ message: response.statusText }));
-                throw new Error(error.message || `HTTP ${response.status}`);
-            }
+The **Spring Boot Backend** serves as the central component of the system. It handles:
 
-            return await response.json();
-        } catch (error) {
-            console.error('API Request Error:', error);
-            throw error;
-        }
-    },
+- **REST API endpoints** for all client interactions (60+ endpoints)
+- **Business logic** including job matching algorithms and user management
+- **Security** through JWT-based authentication and authorization
+- **Data persistence** through JPA repositories
 
-    // Method naming: verb + noun
-    async getDashboardOverview() {
-        return this.request(CONFIG.ENDPOINTS.DASHBOARD_OVERVIEW);
-    },
+### Data Layer
 
-    async getJobMatches() {
-        return this.request(CONFIG.ENDPOINTS.DASHBOARD_MATCHES);
-    }
-};
-```
+**PostgreSQL Database** (NeonDB Cloud) stores all persistent data including:
+- User accounts and profiles
+- Job opportunities
+- Applications and interactions
+- AI chat history and feedback
 
-### Error Handling
+### External Services
 
-```javascript
-try {
-    const data = await StudentAPI.getProfile();
-    renderProfile(data);
-} catch (error) {
-    console.error('Failed to load profile:', error);
-    showErrorNotification(error.message);
-}
-```
+The backend integrates with several external services:
+
+- **OpenAI API (GPT-4)**: Powers the AI career advisor, CV analysis, and personalized recommendations
+- **EXPERTS.AI API**: Source of job opportunities from the FIT/EDUMATCH feed
+- **Discord API**: Enables bot functionality and user messaging
 
 ---
 
-## CSS Conventions
+## Architectural Benefits
 
-### CSS Variables (Custom Properties)
+This architectural design ensures:
 
-Define theme colors and common values as CSS variables:
-
-```css
-:root {
-    /* Color Palette */
-    --primary-blue: #2563EB;
-    --secondary-purple: #7C3AED;
-    --accent-orange: #F59E0B;
-    --success-green: #10B981;
-    --error-red: #EF4444;
-
-    /* Background Colors */
-    --dark-bg: #0F172A;
-    --dark-secondary: #1E293B;
-    --card-bg: rgba(255, 255, 255, 0.05);
-
-    /* Text Colors */
-    --text-primary: #FFFFFF;
-    --text-secondary: #CBD5E1;
-
-    /* Borders */
-    --border-color: rgba(255, 255, 255, 0.1);
-}
-```
-
-### Class Naming
-
-Use kebab-case and follow a consistent naming pattern:
-
-```css
-/* Component name */
-.job-card { }
-
-/* Component element */
-.job-card-header { }
-.job-card-body { }
-.job-card-footer { }
-
-/* Component modifier */
-.job-card-featured { }
-.job-card-expired { }
-
-/* State classes */
-.is-active { }
-.is-loading { }
-.is-hidden { }
-```
-
-### Selector Specificity
-
-Keep specificity low and avoid deep nesting:
-
-```css
-/* Good: Low specificity */
-.nav-link { }
-.nav-link:hover { }
-.nav-link.is-active { }
-
-/* Avoid: High specificity */
-.navbar .nav-links .nav-link.active:hover { }
-```
+1. **Separation of Concerns**: Each layer has distinct responsibilities
+2. **Scalability**: Components can be scaled independently
+3. **Maintainability**: Changes in one layer have minimal impact on others
+4. **Security**: All external access goes through the backend security layer
+5. **Extensibility**: New channels or services can be added without major changes
 
 ---
 
-## Database Conventions
+## Backend Layer Architecture
 
-### Table Naming
+### Component Diagram
 
-- Use **snake_case** for table and column names
-- Table names are **singular** (e.g., `student`, `opportunity`)
-- Use `_id` suffix for foreign keys
-
-```sql
-CREATE TABLE student (
-    id BIGSERIAL PRIMARY KEY,
-    user_id BIGINT REFERENCES users(id),
-    career_interest TEXT,
-    cv_text TEXT,
-    created_at TIMESTAMP DEFAULT NOW()
-);
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         SPRING BOOT BACKEND                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌─────────────────────────────────────────────────────────────────────┐    │
+│  │                         CONTROLLER LAYER                             │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │AuthenticationCtrl│  │  DashboardCtrl   │  │   ProfileCtrl     │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │   HrAuthCtrl     │  │   HrJobCtrl      │  │ HrCandidateCtrl   │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │    AiCtrl        │  │   CvCtrl         │  │ OpportunityCtrl   │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐                         │    │
+│  │  │NotificationCtrl  │  │   HealthCtrl     │                         │    │
+│  │  └──────────────────┘  └──────────────────┘                         │    │
+│  └─────────────────────────────────────────────────────────────────────┘    │
+│                                      │                                       │
+│                                      ▼                                       │
+│  ┌─────────────────────────────────────────────────────────────────────┐    │
+│  │                          SERVICE LAYER                               │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │AuthenticationSvc │  │  DashboardSvc    │  │   MatchService    │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │    HrService     │  │  HrJobService    │  │HrCandidateSvc     │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │    AiService     │  │OpportunitySvc    │  │ NotificationSvc   │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐                         │    │
+│  │  │StudentContextSvc │  │ ApplicationSvc   │                         │    │
+│  │  └──────────────────┘  └──────────────────┘                         │    │
+│  └─────────────────────────────────────────────────────────────────────┘    │
+│                                      │                                       │
+│                                      ▼                                       │
+│  ┌─────────────────────────────────────────────────────────────────────┐    │
+│  │                        REPOSITORY LAYER                              │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │  UserRepository  │  │StudentRepository │  │HrUserRepository   │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐  ┌───────────────────┐  │    │
+│  │  │OpportunityRepo   │  │JobApplicationRepo│  │ SavedJobRepo      │  │    │
+│  │  └──────────────────┘  └──────────────────┘  └───────────────────┘  │    │
+│  │  ┌──────────────────┐  ┌──────────────────┐                         │    │
+│  │  │NotificationRepo  │  │InteractionRepo   │                         │    │
+│  │  └──────────────────┘  └──────────────────┘                         │    │
+│  └─────────────────────────────────────────────────────────────────────┘    │
+│                                      │                                       │
+│                                      ▼                                       │
+│  ┌─────────────────────────────────────────────────────────────────────┐    │
+│  │                          MODEL LAYER                                 │    │
+│  │  ┌──────────┐  ┌──────────┐  ┌───────────┐  ┌────────────────────┐  │    │
+│  │  │   User   │  │ Student  │  │  HrUser   │  │   Opportunity      │  │    │
+│  │  └──────────┘  └──────────┘  └───────────┘  └────────────────────┘  │    │
+│  │  ┌──────────┐  ┌──────────┐  ┌───────────┐  ┌────────────────────┐  │    │
+│  │  │SavedJob  │  │Feedback  │  │Interaction│  │  JobApplication    │  │    │
+│  │  └──────────┘  └──────────┘  └───────────┘  └────────────────────┘  │    │
+│  │  ┌──────────┐  ┌──────────┐                                         │    │
+│  │  │Notification│ │ Company │                                         │    │
+│  │  └──────────┘  └──────────┘                                         │    │
+│  └─────────────────────────────────────────────────────────────────────┘    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Column Mapping
+### Layer Descriptions
 
-Map snake_case database columns to camelCase Java fields:
+#### Controller Layer
 
-```java
-@Column(name = "career_interest")
-private String careerInterest;
+Handles HTTP requests and responses. Each controller is responsible for a specific domain:
 
-@Column(name = "cv_text")
-private String cvText;
-```
+| Controller | Base Path | Responsibility |
+|------------|-----------|----------------|
+| AuthenticationController | `/api/auth` | Student authentication (login, register, password reset) |
+| HrAuthController | `/api/hr/auth` | HR user authentication |
+| DashboardController | `/api/dashboard` | Student dashboard data |
+| AiController | `/api/ai` | AI chat and career advisor endpoints |
+| ProfileController | `/api/profile` | User profile management |
+| CvController | `/api/cv` | CV upload and management |
+| OpportunityController | `/api/opportunities` | Job opportunities |
+| JobApplicationController | `/api/applications` | Application tracking |
+| NotificationController | `/api/notifications` | User notifications |
+| HrJobController | `/api/hr/jobs` | HR job management |
+| HrCandidatePipelineController | `/api/hr/applications` | Candidate pipeline |
+| HrStudentController | `/api/hr/students` | Student search |
+| HealthController | `/health` | System health check |
+
+#### Service Layer
+
+Contains business logic and orchestrates operations between controllers and repositories:
+
+- **AuthenticationService**: Authentication logic, token management, password reset
+- **AiService**: Integration with OpenAI API for AI features (chat, CV review, code review)
+- **MatchService**: Job matching algorithm
+- **DashboardService**: Aggregates data for dashboard views
+- **OpportunityService**: Job opportunity management and EXPERTS.AI integration
+- **ApplicationService**: Job application submission and tracking
+- **NotificationService**: User notification management
+- **HrJobService**: Job posting and management for HR users
+- **HrCandidatePipelineService**: Candidate pipeline management
+
+#### Repository Layer
+
+JPA repositories for database access:
+- Extends `JpaRepository<Entity, ID>`
+- Provides CRUD operations and custom queries
+- Handles data persistence through Spring Data JPA
+
+#### Model Layer
+
+Entity classes mapped to database tables:
+- JPA annotations for ORM mapping
+- Relationships between entities (OneToMany, ManyToOne)
+- Data validation constraints
 
 ---
 
-## Git Commit Conventions
+## User Flow Diagrams
 
-This project follows the [Conventional Commits](https://www.conventionalcommits.org/) specification.
-
-### Commit Message Format
+### Student User Flow
 
 ```
-<type>(<scope>): <description>
-
-[optional body]
-
-[optional footer]
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         STUDENT USER FLOW                                    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│                           ┌──────────────┐                                   │
+│                           │   Student    │                                   │
+│                           └──────┬───────┘                                   │
+│                                  │                                           │
+│                                  ▼                                           │
+│                        ┌─────────────────┐                                   │
+│                        │  Registration/  │                                   │
+│                        │     Login       │                                   │
+│                        └────────┬────────┘                                   │
+│                                 │                                            │
+│                                 ▼                                            │
+│                        ┌─────────────────┐                                   │
+│                        │ Create/Update   │                                   │
+│                        │    Profile      │                                   │
+│                        └────────┬────────┘                                   │
+│                                 │                                            │
+│                                 ▼                                            │
+│                        ┌─────────────────┐                                   │
+│                        │   Upload CV     │                                   │
+│                        │   (PDF File)    │                                   │
+│                        └────────┬────────┘                                   │
+│                                 │                                            │
+│                                 ▼                                            │
+│                        ┌─────────────────┐                                   │
+│                        │  AI Analysis    │                                   │
+│                        │(Skills Extract) │                                   │
+│                        └────────┬────────┘                                   │
+│                                 │                                            │
+│            ┌────────────────────┼────────────────────┐                       │
+│            │                    │                    │                       │
+│            ▼                    ▼                    ▼                       │
+│   ┌────────────────┐   ┌────────────────┐   ┌────────────────┐              │
+│   │  Job Matching  │   │ Career Advisor │   │View Dashboard  │              │
+│   │   Algorithm    │   │   (AI Chat)    │   │  (Overview)    │              │
+│   └───────┬────────┘   └───────┬────────┘   └────────────────┘              │
+│           │                    │                                             │
+│           ▼                    ▼                                             │
+│   ┌────────────────┐   ┌────────────────┐                                   │
+│   │     View       │   │    Receive     │                                   │
+│   │ Opportunities  │   │   CV Advice    │                                   │
+│   └───────┬────────┘   └────────────────┘                                   │
+│           │                                                                  │
+│           ▼                                                                  │
+│   ┌────────────────┐                                                        │
+│   │  Save/Apply    │                                                        │
+│   │   for Jobs     │                                                        │
+│   └───────┬────────┘                                                        │
+│           │                                                                  │
+│           ▼                                                                  │
+│   ┌────────────────┐                                                        │
+│   │    Track       │                                                        │
+│   │ Applications   │                                                        │
+│   └────────────────┘                                                        │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### Commit Types
+#### Student Flow Description
 
-| Type | Description | Example |
-|------|-------------|---------|
-| `feat` | New feature | `feat(api): add job search endpoint` |
-| `fix` | Bug fix | `fix(auth): resolve JWT expiration handling` |
-| `docs` | Documentation only | `docs: update API documentation` |
-| `style` | Code formatting (no logic change) | `style: apply code formatting rules` |
-| `refactor` | Code refactoring | `refactor(db): optimize query performance` |
-| `test` | Adding or fixing tests | `test: add HR auth controller tests` |
-| `chore` | Build/tooling changes | `chore: update Spring Boot to 3.2.0` |
-| `perf` | Performance improvement | `perf: optimize database queries` |
+The user flow diagram illustrates the typical interaction of a student with the system when searching for job opportunities:
 
-### Commit Examples
-
-```bash
-# Feature
-git commit -m "feat(profile): add CV upload functionality"
-
-# Bug fix
-git commit -m "fix(auth): handle token refresh edge case"
-
-# Documentation
-git commit -m "docs: add coding conventions to wiki"
-
-# Tests
-git commit -m "test(service): add unit tests for AiService"
-
-# Refactoring
-git commit -m "refactor(api): extract common request logic"
-```
+1. **Registration/Login**: The student creates an account or logs into the system using email and password.
+2. **Create Profile**: The student completes their profile with personal information, career interests, and skills.
+3. **Upload CV**: The student uploads their CV in PDF format. The system extracts text from the document using PDFBox.
+4. **AI Analysis**: The uploaded CV is analyzed using AI-based services (OpenAI GPT-4) to extract relevant information such as skills, experience, and education.
+5. **Job Matching**: Based on the profile and CV analysis, the system performs job matching by comparing the student profile with available job opportunities.
+6. **Career Advisor**: Students can interact with the AI career advisor to get personalized career guidance, CV improvement suggestions, and interview preparation tips.
+7. **View Opportunities**: The student can browse a list of matched opportunities and view detailed information about each position.
+8. **Save/Apply**: Students can save interesting opportunities for later or apply directly using the provided application links.
+9. **Track Applications**: Students can monitor the status of their job applications through the dashboard.
 
 ---
 
-## Testing Conventions
-
-### Test Class Naming
+### HR User Flow
 
 ```
-[ClassName]Test.java
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            HR USER FLOW                                      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│                        ┌──────────────────┐                                  │
+│                        │ HR Representative│                                  │
+│                        └────────┬─────────┘                                  │
+│                                 │                                            │
+│                                 ▼                                            │
+│                       ┌─────────────────┐                                    │
+│                       │  Registration/  │                                    │
+│                       │     Login       │                                    │
+│                       └────────┬────────┘                                    │
+│                                │                                             │
+│           ┌────────────────────┼────────────────────┐                        │
+│           │                    │                    │                        │
+│           ▼                    ▼                    ▼                        │
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐              │
+│  │    Post Job     │  │  View Pipeline  │  │ Search Talent   │              │
+│  │   Opportunity   │  │                 │  │     Pool        │              │
+│  └────────┬────────┘  └────────┬────────┘  └────────┬────────┘              │
+│           │                    │                    │                        │
+│           ▼                    ▼                    ▼                        │
+│  ┌─────────────────┐  ┌─────────────────┐  ┌─────────────────┐              │
+│  │  Manage Jobs    │  │ Review Candidates│  │ View Student   │              │
+│  │(Edit/Close/Del) │  │                 │  │   Profiles      │              │
+│  └─────────────────┘  └────────┬────────┘  └─────────────────┘              │
+│                                │                                             │
+│                                ▼                                             │
+│                       ┌─────────────────┐                                    │
+│                       │ Update Status   │                                    │
+│                       │ (Shortlist/     │                                    │
+│                       │ Interview/Hire) │                                    │
+│                       └────────┬────────┘                                    │
+│                                │                                             │
+│                                ▼                                             │
+│                       ┌─────────────────┐                                    │
+│                       │ View Analytics  │                                    │
+│                       │   Dashboard     │                                    │
+│                       └─────────────────┘                                    │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Examples: `HrAuthControllerTest.java`, `AiServiceTest.java`
+#### HR Flow Description
 
-### Test Method Naming
-
-Use descriptive names that indicate what is being tested:
-
-```java
-// Pattern: test[Number]_[MethodName]_[Scenario]
-@Test
-@Order(1)
-public void test1_Register_Success() throws Exception {
-    // test implementation
-}
-
-// Alternative pattern: methodName_scenario_expectedResult
-@Test
-void chat_emptyCV_throwsBadRequest() {
-    // test implementation
-}
-```
-
-### Test Organization
-
-```java
-@SpringBootTest(classes = JobifyBackendApplication.class)
-@AutoConfigureMockMvc
-@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-public class HrAuthControllerTest {
-
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    // Constants for test data
-    private static final String TEST_EMAIL = "hr_test_" + UUID.randomUUID() + "@example.com";
-    private static final String TEST_PASSWORD = "StrongPassword123!";
-
-    @Test
-    @Order(1)
-    public void test1_Register_Success() throws Exception {
-        HrRegisterRequest request = new HrRegisterRequest();
-        request.setEmail(TEST_EMAIL);
-        request.setPassword(TEST_PASSWORD);
-
-        mockMvc.perform(post("/api/hr/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.message").value("HR User registered successfully"));
-    }
-}
-```
+1. **Registration/Login**: HR representative creates an account with company information or logs in.
+2. **Post Job Opportunity**: Create new job postings with title, description, requirements, salary, and deadline.
+3. **View Pipeline**: Monitor all applications received for posted jobs.
+4. **Review Candidates**: View detailed candidate profiles and CVs, add notes.
+5. **Update Status**: Change application status (Shortlisted, Interview, Hired, Rejected).
+6. **Search Talent Pool**: Search student database by skills, major, or keywords.
+7. **View Analytics**: Access hiring statistics and dashboard metrics.
 
 ---
 
-## API Design Conventions
+## Data Layer
 
-### RESTful Endpoint Naming
+### Entity Relationship Overview
 
-| Operation | HTTP Method | Endpoint Pattern | Example |
-|-----------|-------------|------------------|---------|
-| List all | GET | `/api/{resources}` | `GET /api/jobs` |
-| Get one | GET | `/api/{resources}/{id}` | `GET /api/jobs/123` |
-| Create | POST | `/api/{resources}` | `POST /api/jobs` |
-| Update | PUT | `/api/{resources}/{id}` | `PUT /api/jobs/123` |
-| Partial update | PATCH | `/api/{resources}/{id}` | `PATCH /api/jobs/123` |
-| Delete | DELETE | `/api/{resources}/{id}` | `DELETE /api/jobs/123` |
-| Custom action | POST | `/api/{resources}/{id}/{action}` | `POST /api/jobs/123/apply` |
-
-### Response Format
-
-Successful responses:
-```json
-{
-    "id": 123,
-    "name": "Software Developer",
-    "status": "OPEN"
-}
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       ENTITY RELATIONSHIPS                                   │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   ┌─────────────┐         ┌─────────────────┐         ┌─────────────────┐   │
+│   │   users     │────────►│ student_entity  │◄────────│ job_applications│   │
+│   │             │  1:1    │                 │   1:N   │                 │   │
+│   └─────────────┘         └────────┬────────┘         └────────┬────────┘   │
+│                                    │                           │            │
+│                                    │ 1:N                       │            │
+│                                    ▼                           │            │
+│                           ┌─────────────────┐                  │            │
+│                           │   saved_jobs    │                  │            │
+│                           └─────────────────┘                  │            │
+│                                                                │            │
+│   ┌─────────────┐         ┌─────────────────┐                  │            │
+│   │  hr_users   │────────►│  opportunities  │◄─────────────────┘            │
+│   │             │  1:N    │                 │                               │
+│   └─────────────┘         └────────┬────────┘                               │
+│                                    │                                        │
+│                                    │ 1:N                                    │
+│                                    ▼                                        │
+│                           ┌─────────────────┐                               │
+│                           │  interactions   │                               │
+│                           └─────────────────┘                               │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-Error responses:
-```json
-{
-    "message": "Resource not found",
-    "status": 404,
-    "timestamp": "2026-02-05T10:30:00Z"
-}
-```
+### Database Tables
+
+| Table | Purpose |
+|-------|---------|
+| `users` | User authentication accounts |
+| `student_entity` | Student profile data |
+| `hr_users` | HR representative accounts |
+| `opportunities` | Job/internship listings |
+| `job_applications` | Student job applications |
+| `saved_jobs` | Bookmarked opportunities |
+| `notifications` | User notifications |
+| `interactions` | AI chat history and activity log |
+| `feedback` | User feedback and ratings |
 
 ---
 
-## Code Documentation
+## Technology Stack
 
-### Java Documentation (Javadoc)
+### Backend
 
-Document public classes and methods:
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| Java | 17 LTS | Programming language |
+| Spring Boot | 3.2.0 | Application framework |
+| Spring Security | 3.2.0 | Authentication & authorization |
+| Spring Data JPA | 3.2.0 | Database access layer |
+| JWT (jjwt) | 0.11.5 | Token-based authentication |
+| Gradle | 8.10 | Build tool |
+| Lombok | 1.18.34 | Boilerplate code reduction |
 
-```java
-/**
- * Represents the 'student' table in the PostgreSQL database.
- * Each instance of this class corresponds to one row in the table.
- * This is the "Model" in the MVC architecture.
- */
-@Entity
-@Table(name = "student")
-public class StudentEntity {
-    // ...
-}
+### Frontend
+
+| Technology | Purpose |
+|------------|---------|
+| HTML5 | Page structure |
+| CSS3 | Styling (Grid, Flexbox, CSS Variables) |
+| JavaScript (ES6+) | Client-side logic |
+| Fetch API | HTTP requests |
+
+### Database
+
+| Technology | Purpose |
+|------------|---------|
+| PostgreSQL (NeonDB) | Cloud relational database |
+| HikariCP | Connection pooling |
+
+### External Services
+
+| Service | Purpose |
+|---------|---------|
+| OpenAI GPT-4 | AI-powered features (CV review, career advice) |
+| EXPERTS.AI | Job opportunity source (FIT/EDUMATCH feed) |
+| Discord API (JDA 5.0) | Bot communication |
+
+### DevOps
+
+| Tool | Purpose |
+|------|---------|
+| GitHub Actions | Continuous integration |
+| SonarQube | Code quality analysis |
+| Docker | Containerization (optional) |
+
+---
+
+## Deployment Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       DEPLOYMENT ARCHITECTURE                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│  ┌────────────────┐                                                         │
+│  │    GitLab      │                                                         │
+│  │  Repository    │                                                         │
+│  └───────┬────────┘                                                         │
+│          │ push                                                              │
+│          ▼                                                                   │
+│  ┌────────────────┐                                                         │
+│  │  GitLab CI/CD  │                                                         │
+│  │   Pipeline     │                                                         │
+│  │  ┌──────────┐  │                                                         │
+│  │  │  Build   │  │                                                         │
+│  │  ├──────────┤  │                                                         │
+│  │  │  Test    │  │                                                         │
+│  │  ├──────────┤  │                                                         │
+│  │  │ Quality  │──┼─────────► SonarQube                                     │
+│  │  ├──────────┤  │                                                         │
+│  │  │ Deploy   │  │                                                         │
+│  │  └──────────┘  │                                                         │
+│  └───────┬────────┘                                                         │
+│          │                                                                   │
+│          ▼                                                                   │
+│  ┌────────────────┐         ┌────────────────┐                              │
+│  │  Application   │         │   Neon Cloud   │                              │
+│  │    Server      │◄───────►│   PostgreSQL   │                              │
+│  │  (Spring Boot) │         │   Database     │                              │
+│  └────────────────┘         └────────────────┘                              │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-### JavaScript Documentation (JSDoc)
+### CI/CD Pipeline Stages
 
-```javascript
-/**
- * Make authenticated API request
- * @param {string} endpoint - API endpoint path
- * @param {Object} options - Fetch options
- * @returns {Promise<Object>} Response data
- * @throws {Error} When not authenticated or request fails
- */
-async request(endpoint, options = {}) {
-    // implementation
-}
-```
+1. **Build**: Compile Java source code with Gradle
+2. **Test**: Run JUnit 5 unit and integration tests
+3. **Quality**: SonarQube code quality analysis
+4. **Deploy**: Deploy to production server
 
 ---
 
-## Code Quality Tools
+## Security Architecture
 
-### Static Analysis
+### JWT Authentication Flow
 
-- **SonarQube**: Integrated in CI/CD pipeline for code quality checks
-- **Checkstyle**: Java code style verification (optional)
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                       JWT AUTHENTICATION FLOW                                │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                              │
+│   Client                    Backend                      Database            │
+│     │                          │                            │                │
+│     │  1. Login Request        │                            │                │
+│     │  (email, password)       │                            │                │
+│     │─────────────────────────►│                            │                │
+│     │                          │  2. Validate User          │                │
+│     │                          │───────────────────────────►│                │
+│     │                          │◄───────────────────────────│                │
+│     │                          │                            │                │
+│     │                          │  3. Verify Password        │                │
+│     │                          │     (BCrypt)               │                │
+│     │                          │                            │                │
+│     │  4. JWT Tokens           │                            │                │
+│     │  (access + refresh)      │                            │                │
+│     │◄─────────────────────────│                            │                │
+│     │                          │                            │                │
+│     │  5. API Request          │                            │                │
+│     │  Authorization: Bearer   │                            │                │
+│     │─────────────────────────►│                            │                │
+│     │                          │  6. Validate JWT           │                │
+│     │                          │     (JwtAuthFilter)        │                │
+│     │                          │                            │                │
+│     │  7. Response             │                            │                │
+│     │◄─────────────────────────│                            │                │
+│     │                          │                            │                │
+│                                                                              │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
 
-### Continuous Integration
+### Security Measures
 
-All code must pass the following CI checks before merging:
-
-1. **Build**: `./gradlew build`
-2. **Tests**: `./gradlew test`
-3. **Code Quality**: SonarQube analysis (if configured)
+| Measure | Implementation |
+|---------|---------------|
+| JWT Authentication | Stateless token-based authentication (24h access, 7d refresh) |
+| Password Hashing | BCrypt algorithm (strength 12) |
+| CORS Configuration | Configured allowed origins for frontend |
+| CSRF Protection | Disabled (stateless JWT) |
+| Input Validation | Spring Validation + manual checks |
+| Role-Based Access | STUDENT and HR roles with different permissions |
 
 ---
+
+## External Service Integration
+
+### OpenAI GPT-4 Integration
+
+**Purpose:** AI-powered CV analysis, career advice, and code review
+
+**Configuration:**
+```
+Environment Variable: OPENAI_API_KEY
+Model: gpt-4o-mini
+Max Tokens: 2000
+Temperature: 0.7
+```
+
+**Integration Points:**
+- `AiService.chat()` - General career advisor chat
+- `AiService.cvReview()` - CV improvement suggestions
+- `AiService.codeReview()` - Code quality feedback
+
+### EXPERTS.AI Integration
+
+**Purpose:** Retrieve job opportunities from FIT/EDUMATCH platform
+
+**API Endpoint:** `https://experts.ai/ai.unico.platform.rest/api/common/edumatch/318923/opportunity`
+
+**Features:**
+- Multi-keyword search with pagination
+- Automatic deduplication of results
+- Result parsing and mapping to Opportunity entities
+
+### Discord API Integration
+
+**Library:** JDA (Java Discord API) 5.0.0-beta.23
+
+**Features:**
+- Message handling via `MessageReceivedEvent`
+- Interactive components (buttons, dropdown menus)
+- File upload handling (CV PDFs)
+- Direct message support
+
+---
+
+## Creating Diagrams in Enterprise Architect
+
+When creating the architecture diagrams in Enterprise Architect, use the following diagram types:
+
+1. **System Architecture Diagram**: Use Component Diagram or Deployment Diagram
+2. **User Flow Diagram**: Use Activity Diagram or Use Case Diagram
+3. **Database Schema**: Use Class Diagram with stereotypes
+4. **Sequence Diagrams**: For detailed interaction flows
+
+### Recommended Stereotypes
+
+- `<<component>>` for system components
+- `<<service>>` for backend services
+- `<<controller>>` for REST controllers
+- `<<repository>>` for data access
+- `<<entity>>` for database entities
+- `<<external>>` for external services
 
 ## Summary
 
-Following these conventions ensures:
-
-- **Consistency** across the codebase
-- **Readability** for all team members
-- **Maintainability** for future development
-- **Quality** through standardized practices
-
+The Jobify CVUT system follows a modern, layered architecture that separates concerns between presentation, business logic, and data access layers. The centralized backend approach ensures security, maintainability, and scalability while supporting multiple client interfaces and external service integrations.
 
 ---
+
+
