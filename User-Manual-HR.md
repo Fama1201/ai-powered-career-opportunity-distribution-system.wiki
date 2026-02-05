@@ -1,77 +1,79 @@
 
-This guide explains how HR users access Jobify CVUT and manage HR workflows via `/api/hr/*`.
+This guide explains how HR users access Jobify CVUT and manage HR workflows.
 
 ---
 
 ## 1) HR access and authentication
 
 HR authentication endpoints:
-- `POST /api/hr/auth/register` — register HR account (includes company info)
-- `POST /api/hr/auth/login` — login, returns JWT tokens
-- `POST /api/hr/auth/logout` — logout (invalidate tokens)
-- `POST /api/hr/auth/forgot-password` — request password reset
+- `POST /api/hr/auth/register` — Register HR account (includes company info)
+- `POST /api/hr/auth/login` — Login, returns JWT tokens
+- `POST /api/hr/auth/logout` — Logout endpoint (requires authentication)
+- `POST /api/hr/auth/forgot-password` — Request password reset
 
-All HR functionality is protected by role-based access and is available under:
-- `/api/hr/*`
-
-Clients must send:
-`Authorization: Bearer <accessToken>`
+All protected requests must include:
+- `Authorization: Bearer <accessToken>`
 
 ---
 
-## 2) HR responsibilities in the platform
+## 2) HR permissions (what HR users can access)
 
-HR users are responsible for:
-- Managing HR account and company details
-- Managing job opportunities through HR portal features
-- Reviewing applicants and progressing candidates through the hiring pipeline
+HR users can access:
+- `/api/hr/*` — HR-specific routes and features
+- `/api/opportunities` — HR can create/update/delete opportunities (POST/PUT/DELETE where allowed)
+- `/api/applications` — HR can view applications for their job postings (as permitted)
 
-Students apply through:
-- `POST /api/opportunities/{id}/apply` (optional coverLetter)
+---
 
-Students may withdraw using:
+## 3) Managing job opportunities (publishing workflow)
+
+Opportunities are visible to students through:
+- `GET /api/opportunities` (public listings are available as GET-only)
+- `GET /api/opportunities/{id}`
+- `GET /api/opportunities/search`
+
+HR opportunity management is done via HR permissions:
+- Create/update/delete opportunities via `/api/opportunities` where permitted for HR
+- HR workflows may also use `/api/hr/*` routes depending on the backend implementation
+
+---
+
+## 4) Student matching and applications (how HR receives candidates)
+
+Students apply using:
+- `POST /api/opportunities/{id}/apply` (optional `coverLetter`)
+
+Students can withdraw:
 - `PUT /api/applications/{id}/withdraw`
 
----
-
-## 3) Candidate pipeline overview (expected HR workflow)
-
-Typical HR workflow:
-1. Register and login as HR
-2. Use HR portal features under `/api/hr/*`
-3. Publish and manage opportunities through HR tools
-4. Review applicants as they apply
-5. Update candidate progression and record internal notes (as supported by HR implementation)
-6. Monitor outcomes in the HR dashboard
+HR can review applications for their postings using:
+- `/api/applications` (HR scope: applications for their jobs)
 
 ---
 
-## 4) Limitations and expected behavior
+## 5) Limitations and expected behavior
 
 ### Role separation
-- Student routes are not accessible with HR token.
-- HR routes (`/api/hr/*`) are not accessible with student token.
+- Student tokens cannot access HR endpoints.
+- HR tokens cannot access student-only endpoints unless explicitly permitted by RBAC.
 
-### Matching quality depends on student data
-The quality of candidate matching depends heavily on:
-- completeness of student profile
-- presence and quality of student CV PDF
-- clarity of job descriptions and requirements
-
-### Communication expectations
-The platform manages opportunities and applications.
-If direct messaging is not part of your current build, contact with students happens externally (email/LinkedIn) using information provided by candidates.
+### Matching quality depends on data
+Matching quality is influenced by:
+- completeness of student profiles
+- presence/quality of uploaded student CV PDFs
+- clarity and completeness of opportunity descriptions and requirements
 
 ---
 
-## 5) Common HR issues and fixes
+## 6) Common HR issues and fixes
 
-**401/403 Unauthorized**
-- Ensure you are logged in as HR and sending the HR access token for `/api/hr/*` routes.
+401/403 Unauthorized:
+- Ensure you are logged in as HR and sending a valid HR access token.
 
-**No applicants**
+No applicants:
 - Confirm the opportunity exists and is visible.
-- Students must apply via the student flow.
+- Students must apply via the student flow (`/api/opportunities/{id}/apply`).
 
-**Student CV missing**
-- CV upload is optional, and students must upload a PDF for CV-based features.
+Missing CV data:
+- CV upload is optional for students.
+- CV features require a PDF upload and must meet size/type limits.
