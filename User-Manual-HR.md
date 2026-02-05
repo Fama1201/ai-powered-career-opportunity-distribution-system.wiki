@@ -1,151 +1,77 @@
 
-This guide explains how HR users access the web system, publish opportunities, manage applicants, and what limitations to expect.
+This guide explains how HR users access Jobify CVUT and manage HR workflows via `/api/hr/*`.
 
 ---
 
 ## 1) HR access and authentication
 
-### Register (HR)
-- `POST /api/hr/auth/register`
+HR authentication endpoints:
+- `POST /api/hr/auth/register` — register HR account (includes company info)
+- `POST /api/hr/auth/login` — login, returns JWT tokens
+- `POST /api/hr/auth/logout` — logout (invalidate tokens)
+- `POST /api/hr/auth/forgot-password` — request password reset
 
-### Login (HR)
-- `POST /api/hr/auth/login`
+All HR functionality is protected by role-based access and is available under:
+- `/api/hr/*`
 
-### Verify token
-- `GET /api/hr/auth/verify-token`
-
-### Logout
-- `POST /api/hr/auth/logout`
-
-### Forgot password
-- `POST /api/hr/auth/forgot-password`
-
-> HR endpoints require the role: `ROLE_HR` and a valid JWT token.
+Clients must send:
+`Authorization: Bearer <accessToken>`
 
 ---
 
-## 2) Publishing job opportunities (HR job management)
+## 2) HR responsibilities in the platform
 
-Base path: `/api/hr/jobs`
+HR users are responsible for:
+- Managing HR account and company details
+- Managing job opportunities through HR portal features
+- Reviewing applicants and progressing candidates through the hiring pipeline
 
-### Create a job
-- `POST /api/hr/jobs`
+Students apply through:
+- `POST /api/opportunities/{id}/apply` (optional coverLetter)
 
-The job creation request supports fields typically used in the UI:
-- title
-- description
-- job type
-- application deadline
-- URL
-- wage
-- home office
-- benefits
-- formal requirements
-- technical requirements
-- contact person
-- company
-
-### List your jobs
-- `GET /api/hr/jobs`
-
-### View a job
-- `GET /api/hr/jobs/{jobId}`
-
-### Update a job
-- `PUT /api/hr/jobs/{jobId}`
-
-### Change job status (open/closed)
-- `PATCH /api/hr/jobs/{jobId}/status`
-
-### Delete a job
-- `DELETE /api/hr/jobs/{jobId}`
-
-Expected behavior:
-- Jobs created by HR appear in the global opportunities list.
-- Students can browse jobs publicly and apply if authenticated.
+Students may withdraw using:
+- `PUT /api/applications/{id}/withdraw`
 
 ---
 
-## 3) Viewing applicants and managing the pipeline
+## 3) Candidate pipeline overview (expected HR workflow)
 
-HR pipeline routes are under `/api/hr`:
-
-### List applications for a job
-- `GET /api/hr/jobs/{jobId}/applications`
-
-### View application detail
-- `GET /api/hr/applications/{applicationId}`
-
-### Update application status
-- `PATCH /api/hr/applications/{applicationId}/status`
-
-### Add notes to an application
-- `POST /api/hr/applications/{applicationId}/notes`
-
-Recommended HR workflow:
-1. Publish a job
-2. Monitor applications
-3. Update status as the candidate progresses
-4. Add notes for internal collaboration
+Typical HR workflow:
+1. Register and login as HR
+2. Use HR portal features under `/api/hr/*`
+3. Publish and manage opportunities through HR tools
+4. Review applicants as they apply
+5. Update candidate progression and record internal notes (as supported by HR implementation)
+6. Monitor outcomes in the HR dashboard
 
 ---
 
-## 4) Searching students and reviewing profiles/CVs
+## 4) Limitations and expected behavior
 
-Base path: `/api/hr/students`
+### Role separation
+- Student routes are not accessible with HR token.
+- HR routes (`/api/hr/*`) are not accessible with student token.
 
-### Search students
-- `GET /api/hr/students/search`
+### Matching quality depends on student data
+The quality of candidate matching depends heavily on:
+- completeness of student profile
+- presence and quality of student CV PDF
+- clarity of job descriptions and requirements
 
-### View a student profile
-- `GET /api/hr/students/{studentId}/profile`
-
-### View a student CV text
-- `GET /api/hr/students/{studentId}/cv`
-
-Expected behavior:
-- HR can review student profile keywords and CV text to understand fit.
-- Matching scores are primarily shown to students (dashboard matches), but HR can still evaluate students manually.
-
----
-
-## 5) Limitations and expected behavior
-
-### 1) Role separation
-- HR endpoints (`/api/hr/**`) are HR-only.
-- Student tokens cannot access HR routes.
-
-### 2) Candidate communication
-- The system supports applications, statuses, and notes.
-- Direct messaging inside the platform may be limited depending on deployment.
-- HR typically contacts students externally using contact details if provided in CV/profile.
-
-### 3) Matching
-- Matching is keyword-based; quality depends on:
-  - student skills
-  - student career interest
-  - CV text quality and presence
-  - job description completeness
-
-### 4) Job quality signals
-- The matching score includes a small bonus if jobType is present.
-- Poorly filled job descriptions reduce match quality.
+### Communication expectations
+The platform manages opportunities and applications.
+If direct messaging is not part of your current build, contact with students happens externally (email/LinkedIn) using information provided by candidates.
 
 ---
 
-## 6) Common HR issues
+## 5) Common HR issues and fixes
 
-### “401/403 unauthorized”
-- Ensure you're logged in as HR and your JWT is stored correctly in the HR portal.
+**401/403 Unauthorized**
+- Ensure you are logged in as HR and sending the HR access token for `/api/hr/*` routes.
 
-### Jobs not visible to students
-- Ensure job status is set to open/active.
-- Ensure the students are viewing the right list (public `/api/jobs`).
+**No applicants**
+- Confirm the opportunity exists and is visible.
+- Students must apply via the student flow.
 
-### No applicants appear
-- Students must apply using the student portal (or API).
-- Confirm that the job exists and is accessible.
-
-### Student CV missing
-- Student may not have uploaded a CV (CV is optional).
-- Encourage students to upload PDF/TXT for best matching.
+**Student CV missing**
+- CV upload is optional, and students must upload a PDF for CV-based features.
