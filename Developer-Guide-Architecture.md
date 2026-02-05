@@ -19,20 +19,25 @@ This project follows established industry-standard coding conventions:
 
 ## Java Conventions (Backend)
 
-### Package Structure
 
-The backend follows a layered architecture with the following package organization:
+#### Package Structure
 
 ```
 com.jobifycvut.backend/
-├── controller/     # REST API endpoints (@RestController)
-├── service/        # Business logic (@Service)
-├── repository/     # Data access layer (@Repository)
-├── model/          # JPA Entity classes (@Entity)
-├── dto/            # Data Transfer Objects (Request/Response)
-├── security/       # Security configuration and filters
-├── config/         # Application configuration classes
-└── exception/      # Custom exception classes
+├── controller/          # REST API controllers
+├── service/             # Business logic services
+├── repository/          # Data access interfaces (JPA)
+├── model/               # Entity classes
+├── dto/                 # Data Transfer Objects (Request/Response)
+├── exception/           # Custom exceptions
+├── security/            # Security configuration and filters
+└── util/                # Utility classes
+
+bot/
+├── ai/                  # AI/GPT integration
+├── api/                 # External API clients
+├── storage/             # DAO classes for database access
+└── util/                # Utility classes
 ```
 
 ### Naming Conventions
