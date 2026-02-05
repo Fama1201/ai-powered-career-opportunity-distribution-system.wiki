@@ -564,7 +564,6 @@ The user flow diagram illustrates the typical interaction of a student with the 
 1. **Build**: Compile Java source code with Gradle
 2. **Test**: Run JUnit 5 unit and integration tests
 3. **Quality**: SonarQube code quality analysis
-4. **Deploy**: Deploy to production server
 
 ---
 
