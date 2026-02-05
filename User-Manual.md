@@ -1,4 +1,3 @@
-# User Manual
 
 Welcome to the **AI-Powered Career Opportunity Distribution System (Jobify ČVUT)**.  
 This system connects **students** with relevant internships/jobs using an **AI-assisted matching engine**, and enables **HR users** to publish/manage opportunities and review applicants. Users can interact through:
