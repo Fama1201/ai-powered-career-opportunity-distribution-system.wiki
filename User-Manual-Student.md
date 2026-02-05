@@ -1,10 +1,5 @@
 
----
-
-```md
-# Student Guide (Jobify CVUT)
-
-This guide explains exactly how students should use Jobify CVUT: profile setup, CV upload, matching, browsing and applying for opportunities, and using AI features.
+This guide explains exactly how students should use Jobify CVUT: profile setup, CV upload, matching, browsing opportunities, and applying for jobs/internships.
 
 ---
 
@@ -15,7 +10,7 @@ Endpoint:
 - `POST /api/auth/student/register`
 
 What it does:
-- Creates a student account and initial profile data (if included in the request)
+- Creates a student account (and initial profile data if included in the request).
 
 ### Login
 Endpoint:
@@ -23,64 +18,67 @@ Endpoint:
 
 What it returns:
 - JWT access token (used on protected requests)
-- JWT refresh token (used to refresh access token)
+- JWT refresh token (used to refresh the access token)
 
 ### Token usage
-For protected endpoints, include header:
-`Authorization: Bearer <accessToken>`
+For protected endpoints, include this header:
+- `Authorization: Bearer <accessToken>`
 
 ### Refresh access token
-Endpoint:
+If the access token expires, refresh it using:
 - `POST /api/auth/refresh`
 
 ---
 
 ## 2) Create / update your student profile
 
-Your profile is essential for good matches. Complete it early.
+Your profile is essential for good job matching. Complete it as early as possible and keep it updated.
 
 ### Profile endpoints
-- `GET /api/profile/profile` — get your profile
-- `PUT /api/profile/profile` — update your profile
+- `GET /api/profile/profile` — Get your profile
+- `PUT /api/profile/profile` — Update your profile
 
 ### Profile settings endpoints
-- `GET /api/profile/settings/profile` — get your profile settings/preferences
-- `PUT /api/profile/settings/profile` — update profile settings/preferences
+- `GET /api/profile/settings/profile` — Get profile settings/preferences
+- `PUT /api/profile/settings/profile` — Update profile settings/preferences
 
-### What to include for best results
-- Skills: real technologies and tools (e.g., Java, SQL, Spring, React, Docker, Git)
-- Career interests: target roles/areas (e.g., backend internship, data analyst, frontend developer)
-- Keep skills and interests clear, specific, and updated.
+### What to include (recommended)
+- Skills: list real technologies/tools (example: Java, SQL, Spring, React, Docker, Git)
+- Career interests: describe the roles/areas you want (example: backend internship, data analyst, frontend developer)
+
+Tip: The more specific your skills and interests are, the better your matches will be.
 
 ---
 
-## 3) Upload a CV (PDF only)
+## 3) Upload your CV (PDF only)
 
 Uploading a CV improves matching and enables AI CV review.
 
 ### CV endpoints
-- `GET /api/cv` — get current CV data/metadata
-- `POST /api/cv/upload` — upload new CV (**PDF only**, max **5MB**), multipart/form-data
-- `PUT /api/cv/update` — update parsed CV data manually (application/json)
-- `DELETE /api/cv` — delete current CV
+- `GET /api/cv` — Get current CV data/metadata
+- `POST /api/cv/upload` — Upload a new CV (multipart/form-data)
+- `PUT /api/cv/update` — Update CV data manually (application/json)
+- `DELETE /api/cv` — Delete your current CV
 
-### CV upload requirements
-- File type: **PDF only**
-- File size: **max 5MB**
-- Content-Type: `multipart/form-data`
+### CV upload requirements (important)
+- File type: PDF only
+- File size: max 5MB
+- Upload format: multipart/form-data
 
-### If PDF parsing is weak
-If your PDF is scanned or image-based, parsing quality may be limited.
-Use a text-based PDF for best results.
+### Tips for best CV parsing
+- Use a text-based PDF (not a scanned image)
+- Keep formatting simple (clear headings, consistent sections)
 
 ---
 
 ## 4) Browse and search opportunities
 
-Opportunities endpoints:
-- `GET /api/opportunities` — paginated list (supports `page`, `size`, `sort`)
-- `GET /api/opportunities/{id}` — view opportunity details
-- `GET /api/opportunities/search` — search with filters:
+### Browse opportunities
+- `GET /api/opportunities` — Paginated list (supports `page`, `size`, `sort`)
+- `GET /api/opportunities/{id}` — Opportunity details
+
+### Search opportunities
+- `GET /api/opportunities/search` — Search/filter opportunities using parameters such as:
   - `keyword`
   - `location`
   - `type`
@@ -89,64 +87,67 @@ Opportunities endpoints:
 
 ## 5) Save opportunities and apply
 
-### Save an opportunity to favorites
+### Save an opportunity (favorites)
 - `POST /api/opportunities/{id}/save`
 
 ### Apply to an opportunity
 - `POST /api/opportunities/{id}/apply`
-Supports:
-- `id` (path)
-- optional `coverLetter` (request parameter)
+- Supports an optional `coverLetter` parameter
 
 ---
 
-## 6) Track applications
+## 6) Track your applications
 
-Applications endpoints:
-- `GET /api/applications` — list all your applications
-- `GET /api/applications/{id}` — view one application
-- `PUT /api/applications/{id}/withdraw` — withdraw application
+Application endpoints:
+- `GET /api/applications` — List all your applications
+- `GET /api/applications/{id}` — View one application
+- `PUT /api/applications/{id}/withdraw` — Withdraw an application
 
 ---
 
 ## 7) Dashboard and matching
 
+Your dashboard includes an overview of activity and matched opportunities.
+
 Dashboard endpoints:
-- `GET /api/dashboard/overview` — dashboard summary statistics
+- `GET /api/dashboard/overview` — Summary statistics
 - `GET /api/dashboard/matches` — AI-matched opportunities
-- `GET /api/dashboard/jobs/new` — new job postings
-- `GET /api/dashboard/applications/stats` — application status breakdown
-- `GET /api/dashboard/progress` — profile completion progress
+- `GET /api/dashboard/jobs/new` — Newly added opportunities
+- `GET /api/dashboard/applications/stats` — Application status breakdown
+- `GET /api/dashboard/progress` — Profile completion progress
+
+Tip: If your matches look weak, improve your profile skills/interests and upload a CV.
 
 ---
 
 ## 8) Notifications
 
-Notifications endpoints:
-- `GET /api/notifications` — list notifications
-- `PUT /api/notifications/{id}/read` — mark one as read
-- `PUT /api/notifications/mark-all-read` — mark all read
+Notification endpoints:
+- `GET /api/notifications` — List notifications
+- `PUT /api/notifications/{id}/read` — Mark one notification as read
+- `PUT /api/notifications/mark-all-read` — Mark all as read
 
 ---
 
 ## 9) AI features for students
 
-AI endpoints:
-- `POST /api/ai/chat` — chat with GPT career advisor
-- `GET /api/ai/chat/history` — get chat history
-- `POST /api/ai/cv-review` — AI-powered CV feedback
-- `POST /api/ai/career-advice` — personalized career advice
+AI endpoints available to students:
+- `POST /api/ai/chat` — Chat with the AI career assistant
+- `GET /api/ai/chat/history` — View chat history
+- `POST /api/ai/cv-review` — AI CV review and improvement suggestions
+- `POST /api/ai/career-advice` — Personalized career advice
 
 ---
 
 ## 10) Discord bot usage (optional)
 
-Commands:
-- `!start` — initializes bot interaction and shows action buttons
-- `!status` — checks bot status
-- `!fetch` — returns top 5 AI-matched opportunities based on profile
-- `!ask <question>` — GPT-powered career advice
-- `!clean <number>` — deletes recent messages (1–100)
+If you use the Discord bot, these commands are available:
+
+- `!start` — Initializes bot interaction and shows action buttons
+- `!status` — Checks bot status
+- `!fetch` — Returns top 5 matched opportunities based on your profile
+- `!ask <question>` — Ask the GPT-powered career advisor
+- `!clean <number>` — Deletes recent messages (1–100)
 
 Buttons shown after `!start`:
 - Create Profile
@@ -159,16 +160,17 @@ Buttons shown after `!start`:
 ## 11) Student tips and common issues
 
 ### Tips
-- Keep skills and interests specific and aligned with roles you want.
-- Upload a clean, text-based PDF CV.
-- Use dashboard matches first, then search opportunities if needed.
+- Use specific skills (e.g., Spring Boot, PostgreSQL, React) instead of generic terms.
+- Keep your career interest clear (e.g., backend internship, data engineering).
+- Upload a clean PDF CV (text-based) for best matching and CV review.
 
 ### Common issues
-**Unauthorized**
-- Log in again; ensure your access token is being sent.
 
-**CV upload rejected**
-- Ensure PDF only and ≤ 5MB.
+Unauthorized (401/403):
+- Log in again and ensure your token is being sent.
 
-**Matches seem weak**
-- Your profile may be incomplete—add more specific skills and interests and upload a CV.
+CV upload rejected:
+- Confirm it is PDF only and ≤ 5MB.
+
+Matches are not relevant:
+- Add more specific skills, update career interests, and upload a CV.
