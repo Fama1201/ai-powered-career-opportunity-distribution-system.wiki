@@ -1,4 +1,3 @@
-# User Manual (Jobify CVUT)
 
 Welcome to **Jobify CVUT — AI-Powered Career Opportunity Distribution System**.
 
@@ -26,32 +25,35 @@ Jobify CVUT is an intelligent platform designed to connect **FIT ČVUT students*
 
 ### HR features
 - Register and log in (JWT authentication)
-- Manage HR account and company information
-- Use HR routes (`/api/hr/*`) for HR functionality (job and candidate pipeline management)
+- Manage HR features under `/api/hr/*`
+- Create/update/delete opportunities (as permitted for HR)
+- Review applications related to HR job postings (as permitted for HR)
 
 ---
 
 ## 2) User roles and access
 
 ### Student role (STUDENT)
-Students have access to student routes such as:
-- profile management (`/api/profile/*`)
-- CV management (`/api/cv/*`)
-- opportunities browsing and actions (`/api/opportunities/*`)
-- applications (`/api/applications/*`)
-- dashboard (`/api/dashboard/*`)
-- AI (`/api/ai/*`)
-- notifications (`/api/notifications/*`)
+Students can access:
+- Profile management: `/api/profile/*`
+- CV management: `/api/cv/*`
+- Opportunities browsing and actions: `/api/opportunities/*`
+- Applications (student scope): `/api/applications/*`
+- Dashboard: `/api/dashboard/*`
+- AI services: `/api/ai/*`
+- Notifications: `/api/notifications/*`
 
 ### HR role (HR)
-HR users access HR-only routes:
-- `/api/hr/*`
+HR users can access:
+- HR routes: `/api/hr/*`
+- Opportunities management: `/api/opportunities` (POST/PUT/DELETE where allowed for HR)
+- Applications access: `/api/applications` (view applications for their jobs)
 
-### Anonymous access
-Public (no login) access is limited to:
-- authentication endpoints (`/api/auth/*`, `/api/hr/auth/*`)
-- health check (`/health`)
-- public opportunities listing/viewing (as configured in the backend)
+### Anonymous access (no login)
+Anonymous users can access:
+- Authentication routes: `/api/auth/*`
+- Health check: `/health`
+- Public job listings: `/api/opportunities` (GET only)
 
 ---
 
@@ -69,16 +71,17 @@ The Discord bot supports onboarding and career interaction through commands and 
 ## 4) Authentication and sessions (how login works)
 
 ### JWT tokens
-- Login returns **access token** and **refresh token**
+- Login returns an **access token** and a **refresh token**
 - Clients store tokens (commonly in browser localStorage)
 - Protected API calls require:
   `Authorization: Bearer <accessToken>`
 
 ### Token refresh
-- If your access token expires, use:
+- If the access token expires, use:
   `POST /api/auth/refresh`
 
 ### Common auth endpoints
+
 Student auth:
 - `POST /api/auth/student/register`
 - `POST /api/auth/student/login`
@@ -134,10 +137,14 @@ HR auth:
 ### HR workflow (Web)
 1. Register → `POST /api/hr/auth/register`
 2. Login → `POST /api/hr/auth/login`
-3. Use HR functionality via `/api/hr/*` (HR portal features: job management and candidate pipeline)
+3. Use HR routes → `/api/hr/*`
+4. Manage opportunities (HR permitted):
+   - Use `/api/opportunities` POST/PUT/DELETE where allowed
+5. Review job applications (HR permitted):
+   - Access `/api/applications` for applications related to HR job postings
 
 ### Student workflow (Discord Bot)
-Use these commands:
+Commands:
 - `!start` — initializes bot interaction and shows action buttons
 - `!status` — checks bot status
 - `!fetch` — returns top 5 AI-matched opportunities based on profile
@@ -156,7 +163,7 @@ Interactive buttons:
 
 ### Common actions (Student)
 - Update profile and settings
-- Upload a CV (PDF)
+- Upload a CV (PDF only)
 - Search opportunities, save favorites, apply
 - Track applications and withdraw if needed
 - View AI-matched opportunities on dashboard
@@ -164,17 +171,19 @@ Interactive buttons:
 - Read notifications and mark as read
 
 ### Common actions (HR)
-- Use HR portal features under `/api/hr/*` to manage job postings and candidate pipeline
+- Use HR routes under `/api/hr/*`
+- Manage opportunities (POST/PUT/DELETE where permitted)
+- Review applications related to HR job postings
 
 ### Common errors and fixes
 
 **401 Unauthorized / 403 Forbidden**
-- Cause: missing/expired token or wrong role access
-- Fix: log in again; ensure you are using the correct Student vs HR account
+- Cause: missing/expired token or insufficient role permissions
+- Fix: log in again; ensure you are using the correct Student vs HR account and a valid token
 
 **CV upload fails**
 - Cause: CV is not PDF or is larger than 5MB
-- Fix: upload a **PDF only** and keep it **≤ 5MB**
+- Fix: upload a PDF only and keep it ≤ 5MB
 
 **Access token expired**
 - Use refresh endpoint: `POST /api/auth/refresh`
@@ -183,6 +192,7 @@ Interactive buttons:
 
 ## 7) Health check
 - `GET /health`
-Returns system status, e.g.:
+
+Example response:
 ```json
 {"status":"UP","timestamp":"ISO-8601"}
