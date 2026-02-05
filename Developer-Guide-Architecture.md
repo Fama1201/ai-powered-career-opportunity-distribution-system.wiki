@@ -1,23 +1,6 @@
 # System Architecture
 
 This Wiki describes the system architecture of the Jobify CVUT project. It provides an overview of the main components, their interactions, and the technologies used to build the AI-powered career opportunity distribution system.
-
----
-
-## Table of Contents
-
-1. [Architecture Overview](#architecture-overview)
-2. [High-Level Architecture](#high-level-architecture)
-3. [Component Diagram](#component-diagram)
-4. [Technology Stack](#technology-stack)
-5. [Layer Description](#layer-description)
-6. [External Service Integration](#external-service-integration)
-7. [Data Flow](#data-flow)
-8. [User Flows](#user-flows)
-9. [Database Design](#database-design)
-10. [Security Architecture](#security-architecture)
-11. [Deployment Architecture](#deployment-architecture)
-
 ---
 
 ## Architecture Overview
