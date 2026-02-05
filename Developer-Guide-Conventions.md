@@ -1,20 +1,9 @@
 # Coding Conventions
 
-This document defines the coding standards and conventions followed in the **Jobify CVUT** project. The project consists of a Java Spring Boot backend, a JavaScript frontend, and a Discord bot component.
+This Wiki defines the coding standards and conventions followed in the **Jobify CVUT** project. The project consists of a Java Spring Boot backend, a JavaScript frontend, and a Discord bot component.
 
 ---
 
-## Standard Conventions Reference
-
-The project follows established industry-standard coding conventions:
-
-### Java (Backend & Discord Bot)
-
-**Primary Reference:**  
-[Oracle Java Code Conventions](https://www.oracle.com/java/technologies/javase/codeconventions-contents.html)
-
-**Additional Reference:**  
-[Google Java Style Guide](https://google.github.io/styleguide/javaguide.html)
 
 ### JavaScript (Frontend)
 
