@@ -1,267 +1,190 @@
 
-This document explains the system architecture, core components, data flow, and development principles.
+This guide describes the system architecture, major components, API structure, bot implementation, configuration, and how to build/run the project.
 
 ---
 
-## 1) High-level overview
+## 1) High-level architecture
 
-The project is a **Spring Boot** application that serves:
-- A **REST API** under `/api/**`
-- A **static web UI** (Student & HR portals) from `src/main/resources/static/`
-- A **Discord bot** (JDA) for onboarding + opportunity fetching + GPT assistant
-
-It uses:
-- **PostgreSQL** for persistence
-- **PDFBox** for CV text extraction
-- **OpenAI** (optional) for GPT-based guidance
-- **EXPERTS.AI** integration (Discord fetch flow)
+Jobify CVUT consists of:
+- **Spring Boot Backend**: REST API for auth, profile, CV, opportunities, applications, dashboard, AI, notifications, HR functionality
+- **Web Frontend**: responsive UI (student and HR dashboards, light/dark themes)
+- **Discord Bot (JDA 5.0)**: interactive onboarding, CV processing, job matching, GPT career advisor
+- **PostgreSQL (NeonDB)**: persistent data storage for users, profiles, opportunities, applications, interactions, notifications, feedback, etc.
 
 ---
 
-## 2) Main components and responsibilities
+## 2) Technology stack
 
-### A) Web UI (static frontend)
-Location:
-- `src/main/resources/static/pages/`
-  - `auth/` → login/register pages
-  - `student/` → student portal pages
-  - `hr/` → HR portal pages
-- JS/CSS under:
-  - `src/main/resources/static/js/`
-  - `src/main/resources/static/css/`
-
-Responsibilities:
-- Provide forms and dashboards for Student and HR
-- Store JWT tokens client-side
-- Call backend endpoints via fetch/XHR
-
----
-
-### B) Backend (Spring Boot REST API)
-Namespace:
-- `com.jobifycvut.backend.*`
-
-Key layers:
-- `controller/` → REST endpoints
-- `service/` → business logic
-- `model/` → entities
-- `repository/` → persistence
-
-Important controllers (API surface):
-- `AuthenticationController` → `/api/auth/*`
-- `HrAuthController` → `/api/hr/auth/*`
-- `ProfileController` → `/api/profile`, `/api/settings/profile`
-- `CvController` → `/api/cv/*`
-- `OpportunityController` → `/api/jobs/*`
-- `JobApplicationController` → `/api/applications/*`
-- `DashboardController` → `/api/dashboard/*`
-- `NotificationController` → `/api/notifications/*`
-- `AiController` → `/api/ai/*`
-- `HrJobController` → `/api/hr/jobs/*`
-- `HrCandidatePipelineController` → `/api/hr/*` (pipeline)
-- `HrStudentController` → `/api/hr/students/*`
-
----
-
-### C) Security and authorization
-File:
-- `SecurityConfig`
-
-Rules:
-- Public:
-  - `OPTIONS /**`
-  - `/error`
-  - `/api/status`
-  - `/api/auth/**`
-  - `/api/hr/auth/**`
-  - `GET /api/jobs/**`
-- Student-only:
-  - `POST /api/jobs/*/apply`
-  - `POST /api/jobs/*/save`
-  - `/api/dashboard/**`
-  - `/api/applications/**`
-  - `/api/ai/**`
-  - `/api/profile/**`
-  - `/api/notifications/**`
-  - `/api/cv/**`
-- HR-only:
-  - `/api/hr/**`
-- Any other `/api/**`:
-  - requires authentication
-
-A custom JWT filter (`JwtAuthenticationFilter`) is installed before `UsernamePasswordAuthenticationFilter`.
-
----
-
-### D) Matching engine
-File:
-- `MatchService`
-
-Behavior:
-- Extract keywords from:
-  - student skills + career interest + CV text
-  - job tech/formal requirements + title + description
-- Score with weighted formula:
-  - 50% skills overlap (Jaccard)
-  - 30% interest match
-  - 20% keyword match in title/description
-  - +5 bonus if jobType exists
-  - floor: if score is >0 but <30, bump to 30
-  - cap at 100
-- If student has no keywords:
-  - returns recent opportunities as fallback
-
----
-
-### E) CV ingestion
-File:
-- `CvController`
-
-Supported input:
-- multipart upload:
-  - `file` (PDF/TXT)
-  - `extractedText` (string, preferred if present)
-Constraints:
-- Max size: 5MB
-- Types: PDF/TXT only
-Storage:
-- text saved in `StudentEntity.cvText`
-
----
-
-### F) Discord bot (JDA)
-Namespace:
-- `bot.*`
-
-Key files:
-- `BotMain` → entry point
-- `CommandHandler` → handles commands (`!status`, `!fetch`, `!ask`, `!clean`)
-- `InteractionHandler` → button/select/menu/modals flows
-
-Key features:
-- OnReady: posts “🚀 Get Started” button to default guild channel
-- `!fetch`: uses Student profile and calls EXPERTS.AI API client
-- `!ask`: constructs a prompt including student profile and assigned opportunities, sends to GPTClient
-- Resume upload in DMs is supported (PDF parsing)
-
-External integration:
-- `bot.api.OpportunityClient` (EXPERTS.AI)
-- `bot.ai.GPTClient` (OpenAI)
-
----
-
-## 3) Data flow between components
-
-### Student (web) – profile + CV + matching
-1. Student registers/logs in → receives JWT
-2. Student updates profile via `/api/profile`
-3. Student uploads CV via `/api/cv/upload` or `/api/cv/update`
-4. Student opens dashboard:
-   - `/api/dashboard/overview`
-   - `/api/dashboard/matches` → calls `MatchService.findMatches`
-
-### Student (web) – applying/saving
-1. Student browses jobs via `GET /api/jobs`
-2. Student saves job via `POST /api/jobs/{id}/save`
-3. Student applies via `POST /api/jobs/{id}/apply`
-4. Student tracks applications via `/api/applications`
-
-### HR – job publishing + pipeline
-1. HR registers/logs in → receives HR JWT
-2. HR creates jobs via `POST /api/hr/jobs`
-3. Students apply
-4. HR reviews apps:
-   - `GET /api/hr/jobs/{jobId}/applications`
-   - `PATCH /api/hr/applications/{applicationId}/status`
-   - `POST /api/hr/applications/{applicationId}/notes`
-
-### Discord – fetch and GPT assistance
-1. Bot posts “Get Started”
-2. Student completes onboarding/profile via bot prompts (and DB/DAO writes)
-3. Student runs `!fetch` in DM
-4. Bot calls EXPERTS.AI API and stores opportunities for that Discord user
-5. Student asks `!ask ...`
-6. Bot includes:
-   - student profile
-   - assigned opportunities
-   - question
-   → sends to OpenAI (if configured)
-
----
-
-## 4) Development principles (recommended for this repo)
-
-### Keep controllers thin
-Controllers should:
-- validate input
-- handle auth context
-- call services
-Services hold business logic.
-
-### Centralize business rules in services
-- Matching changes → `MatchService`
-- HR workflow changes → HR services
-- CV parsing rules → CV controller/service
-
-### Be strict about security boundaries
-- Never expose HR endpoints to students
-- Verify ownership in HR pipeline operations where applicable
-
-### Make external integrations resilient
-- Wrap EXPERTS.AI failures (timeouts, empty results)
-- Wrap OpenAI calls and provide a fallback message
-- Log failures clearly
-
-### Maintain stable API contracts for the UI
-- Changes to request/response DTOs require corresponding UI updates
-
-### Logging and debugging
-- Log auth failures and invalid token errors
-- Log CV upload parsing failures
-- Log external API fetch results count and failures
-
----
-
-## 5) Quick “where to edit” map
-
-- API routes: `com/jobifycvut/backend/controller/*`
-- Matching: `com/jobifycvut/backend/service/MatchService.java`
-- Security rules: `com/jobifycvut/backend/security/SecurityConfig.java`
-- CV extraction: `com/jobifycvut/backend/controller/CvController.java`
-- Student UI: `src/main/resources/static/pages/student/*`
-- HR UI: `src/main/resources/static/pages/hr/*`
-- UI JS: `src/main/resources/static/js/*`
-- Discord bot: `src/main/java/bot/*`
-- EXPERTS.AI client: `src/main/java/bot/api/OpportunityClient.java`
-- OpenAI client: `src/main/java/bot/ai/GPTClient.java`
-
----
-
-## 6) Environment & run (developer quickstart)
-
-### Requirements
-- Java 17+
+Core technologies:
+- Java 17
+- Spring Boot 3.2.0
+- Spring Security
+- Spring Data JPA
 - PostgreSQL
-- Discord bot token
-- Optional: OpenAI API key
-
-### Environment variables (bot/AI)
-- `DISCORD_TOKEN`
-- `OPENAI_API_KEY` (optional)
-
-### Database
-- Configure DB connection in Spring configuration (`application.properties` or env vars used by your setup).
-- Ensure schema is present (tables for students, opportunities, applications, HR users, etc., depending on your DB migrations/scripts).
-
-### Run
-From the Gradle project:
-- `./gradlew run`
-
-(Ensure both the Spring Boot app and Discord bot entry wiring match your current `mainClass` configuration.)
+- JDA 5.0 (Discord API)
+- Apache PDFBox (CV text extraction)
+- OkHttp + Gson (HTTP + JSON)
+- Lombok
+- Gradle
 
 ---
 
-If you change endpoints/DTOs, update:
-1) controllers/services  
-2) the static web JS that calls the API  
-3) any Discord bot flow that depends on those structures
+## 3) REST API conventions
+
+Base URL (local):
+- `http://localhost:8080`
+
+Auth requirement:
+- Most endpoints require:
+  `Authorization: Bearer <accessToken>`
+- Public endpoints include authentication routes and `/health`.
+
+REST behavior:
+- Uses standard HTTP codes:
+  200, 201, 400, 401, 403, 404, 500
+
+---
+
+## 4) API endpoint groups (documented)
+
+### Authentication (`/api/auth`)
+- `POST /api/auth/student/register`
+- `POST /api/auth/student/login`
+- `POST /api/auth/refresh`
+- `POST /api/auth/forgot-password`
+- `POST /api/auth/reset-password`
+- `GET /api/auth/verify/{token}`
+- `POST /api/auth/validate-token`
+
+### HR Authentication (`/api/hr/auth`)
+- `POST /api/hr/auth/register`
+- `POST /api/hr/auth/login`
+- `POST /api/hr/auth/logout`
+- `POST /api/hr/auth/forgot-password`
+
+### Profile (`/api/profile`)
+- `GET /api/profile/profile`
+- `PUT /api/profile/profile`
+- `GET /api/profile/settings/profile`
+- `PUT /api/profile/settings/profile`
+
+### CV (`/api/cv`)
+- `GET /api/cv`
+- `POST /api/cv/upload` (PDF only, max 5MB)
+- `PUT /api/cv/update`
+- `DELETE /api/cv`
+
+### Opportunities (`/api/opportunities`)
+- `GET /api/opportunities` (page, size, sort)
+- `GET /api/opportunities/{id}`
+- `GET /api/opportunities/search` (keyword, location, type)
+- `POST /api/opportunities/{id}/save`
+- `POST /api/opportunities/{id}/apply` (coverLetter optional)
+
+### Applications (`/api/applications`)
+- `GET /api/applications`
+- `GET /api/applications/{id}`
+- `PUT /api/applications/{id}/withdraw`
+
+### Dashboard (`/api/dashboard`)
+- `GET /api/dashboard/overview`
+- `GET /api/dashboard/matches`
+- `GET /api/dashboard/jobs/new`
+- `GET /api/dashboard/applications/stats`
+- `GET /api/dashboard/progress`
+
+### AI (`/api/ai`)
+- `POST /api/ai/chat`
+- `GET /api/ai/chat/history`
+- `POST /api/ai/cv-review`
+- `POST /api/ai/career-advice`
+
+### Notifications (`/api/notifications`)
+- `GET /api/notifications`
+- `PUT /api/notifications/{id}/read`
+- `PUT /api/notifications/mark-all-read`
+
+### Health
+- `GET /health` → returns `{"status":"UP","timestamp":"ISO-8601"}`
+
+---
+
+## 5) Security (JWT + RBAC)
+
+### JWT flow
+- Passwords are hashed using BCrypt (strength 12).
+- Login generates:
+  - access token (24h validity)
+  - refresh token (7d validity)
+- Client stores tokens and sends access token on protected routes.
+
+### RBAC summary
+- STUDENT accesses:
+  `/api/profile/*, /api/cv/*, /api/opportunities/*, /api/applications/*, /api/dashboard/*, /api/ai/*, /api/notifications/*`
+- HR accesses:
+  `/api/hr/*`
+- Public access:
+  auth endpoints and `/health` (and any explicitly public GET routes such as opportunities listing, depending on backend configuration).
+
+---
+
+## 6) Discord bot implementation
+
+### Commands
+- `!start` — initialize bot interaction and show action buttons
+- `!status` — operational check
+- `!fetch` — top 5 personalized AI-matched opportunities based on profile
+- `!ask <question>` — GPT-powered career advice
+- `!clean <number>` — delete recent messages (1–100)
+
+### Interactive components (buttons)
+- Create Profile: multi-step workflow (collects name/email/skills/education)
+- Upload CV: prompts user to upload PDF CV; processes with PDFBox; extracts skills/education/experience
+- Match Jobs: runs matching and returns top 5 with scores
+- Ask GPT: opens GPT-based guidance chat and uses saved context/history
+
+### CV processing (PDFBox)
+Implementation file:
+- `src/main/java/util/PdfUtils.java`
+
+The PDF parsing supports extraction of:
+- personal information (regex patterns)
+- technical skills (languages, frameworks, tools)
+- education information
+- experience segments (dates, roles, companies, bullet responsibilities)
+
+### OpenAI integration (GPT-4)
+Implementation file:
+- `src/main/java/bot/GPTClient.java`
+
+Documented parameters:
+- model: `gpt-4-turbo-preview`
+- max tokens: 2000
+- temperature: 0.7
+- context includes: profile data, CV content, saved jobs, and previous chat history
+
+---
+
+## 7) Environment variables
+
+Required:
+- `DISCORD_TOKEN` — Discord bot authentication token
+- `DB_URL` — PostgreSQL JDBC URL
+- `DB_USER` — database username
+- `DB_PASSWORD` — database password
+- `JWT_SECRET` — signing secret for JWT
+
+Optional:
+- `OPENAI_API_KEY` — enable AI features via OpenAI
+
+Optional:
+- `SERVER_PORT` — Spring Boot server port (default 8080)
+
+---
+
+## 8) Build and run
+
+### Build and test
+```bash
+./gradlew clean build
+./gradlew test
