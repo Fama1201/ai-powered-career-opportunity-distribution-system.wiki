@@ -1,6 +1,6 @@
 # System Architecture
 
-This document describes the system architecture of the Jobify CVUT project. It provides an overview of the main components, their interactions, and the technologies used to build the AI-powered career opportunity distribution system.
+This Wiki describes the system architecture of the Jobify CVUT project. It provides an overview of the main components, their interactions, and the technologies used to build the AI-powered career opportunity distribution system.
 
 ---
 
