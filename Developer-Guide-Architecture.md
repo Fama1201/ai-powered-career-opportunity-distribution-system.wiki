@@ -518,7 +518,6 @@ The user flow diagram illustrates the typical interaction of a student with the 
 |------|---------|
 | GitHub Actions | Continuous integration |
 | SonarQube | Code quality analysis |
-| Docker | Containerization  |
 
 ---
 
