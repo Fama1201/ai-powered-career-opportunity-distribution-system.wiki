@@ -22,21 +22,24 @@ This project follows established industry-standard coding conventions:
 #### Package Structure
 
 ```
-com.jobifycvut.backend/
-├── controller/          # REST API controllers
-├── service/             # Business logic services
-├── repository/          # Data access interfaces (JPA)
-├── model/               # Entity classes
-├── dto/                 # Data Transfer Objects (Request/Response)
-├── exception/           # Custom exceptions
-├── security/            # Security configuration and filters
-└── util/                # Utility classes
-
-bot/
-├── ai/                  # AI/GPT integration
-├── api/                 # External API clients
-├── storage/             # DAO classes for database access
-└── util/                # Utility classes
+src/
+├── main/
+│   ├── java/
+│   │   └── com/jobifycvut/
+│   │       ├── backend/
+│   │       │   ├── controller/
+│   │       │   ├── service/
+│   │       │   ├── model/
+│   │       │   ├── repository/
+│   │       │   └── config/
+│   │       └── bot/
+│   └── resources/
+│       ├── application.properties
+│       └── static/
+│           ├── css/
+│           ├── js/
+│           ├── pages/
+│           └── index.html
 ```
 
 ### Naming Conventions
